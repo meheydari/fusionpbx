@@ -456,8 +456,13 @@ div#menu_side_container > a:nth-of-type(2) {
     flex-direction: row-reverse;
 }
 
-.codarx-menu-icon {
+.codarx-menu-icon,
+.menu-container-codarx > .menu_side_item_icon.fa-puzzle-piece {
     margin-left: 8px;
+}
+
+.menu-container-codarx > .menu_side_item_icon.fa-puzzle-piece {
+    width: 22px;
 }
 
 select.formfld {

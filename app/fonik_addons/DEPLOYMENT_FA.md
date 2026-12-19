@@ -427,7 +427,7 @@ curl --silent --show-error --fail-with-body \
 
 - سرویس فعال باشد: خاموش
 - تماس ورودی، خروجی و بدون پاسخ: خاموش
-- بازه بررسی: ۳۰ دقیقه
+- مدت اعتبار تماس بازگشتی: ۱ روز
 
 کنترل API:
 
@@ -437,7 +437,7 @@ curl --silent --show-error --fail-with-body \
   "${FONIK_BASE_URL}company/${COMPANY_ID}/callback-service/" | jq
 ```
 
-مقدار `callback_check_range` باید `30` باشد.
+مقدار `callback_ttl_minutes` باید `1440` باشد.
 
 ### Popup
 

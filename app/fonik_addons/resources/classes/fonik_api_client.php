@@ -72,6 +72,30 @@ final class FonikApiClient
 		return $this->request($exists ? 'PUT' : 'POST', $this->servicePath($companyId, $service), $payload);
 	}
 
+	/** @return array{options: array<int, string>, error: string} */
+	public function getPrivateCallTtlOptions(): array
+	{
+		$result = $this->request('GET', 'private-call-service-options/');
+		if (!$result['ok']) {
+			return ['options' => [], 'error' => $result['error']];
+		}
+
+		$options = [];
+		$choices = $result['data']['callback_ttl_options'] ?? null;
+		foreach (is_array($choices) ? $choices : [] as $choice) {
+			$minutes = $choice['value'] ?? null;
+			$label = $choice['label'] ?? null;
+			if (is_int($minutes) && $minutes > 0 && is_string($label) && trim($label) !== '') {
+				$options[$minutes] = $label;
+			}
+		}
+
+		return [
+			'options' => $options,
+			'error' => $options === [] ? 'دریافت گزینه‌های مدت اعتبار تماس بازگشتی از Fonik ممکن نبود.' : '',
+		];
+	}
+
 	/** @return array{ok: bool, status: int, data: array<mixed>, error: string} */
 	public function syncGateways(int $companyId): array
 	{

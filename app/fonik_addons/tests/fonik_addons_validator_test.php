@@ -108,24 +108,36 @@ $invalidPopup = FonikAddonsValidator::popup([
 ]);
 assertSameValue(true, count($invalidPopup['errors']) >= 4, 'Popup validation must enforce URL, key, labels, and two selected fields.');
 
-$validCallback = FonikAddonsValidator::callback(['callback_check_range' => '2880']);
-assertSameValue([], $validCallback['errors'], 'Documented callback range must be accepted.');
-assertSameValue(2880, $validCallback['payload']['callback_check_range'], 'Callback range must be an integer.');
+foreach ([60, 120, 240, 1440] as $minutes) {
+	$validCallback = FonikAddonsValidator::callback(['callback_ttl_minutes' => (string) $minutes]);
+	assertSameValue([], $validCallback['errors'], 'A documented Callback TTL must be accepted.');
+	assertSameValue($minutes, $validCallback['payload']['callback_ttl_minutes'], 'Callback TTL must be sent as an integer.');
+	assertSameValue(false, array_key_exists('callback_check_range', $validCallback['payload']), 'The old Callback field must be omitted.');
+}
 
-$invalidCallback = FonikAddonsValidator::callback(['callback_check_range' => '120']);
-assertSameValue(1, count($invalidCallback['errors']), 'Undocumented callback range 120 must be rejected.');
+foreach (['30', '90', '2880', '120x', '120.5', '', null, ['120']] as $invalidTtl) {
+	$invalidCallback = FonikAddonsValidator::callback(['callback_ttl_minutes' => $invalidTtl]);
+	assertSameValue(1, count($invalidCallback['errors']), 'Invalid Callback TTL must be rejected.');
+}
 
 $restrictedCallback = FonikAddonsValidator::callback(
-	['callback_check_range' => '30', 'has_in_call_back' => 'true'],
+	['callback_ttl_minutes' => '60', 'has_in_call_back' => 'true'],
 	['has_in_call_back'],
 	['has_out_call_back' => true, 'has_normal_call_back' => true]
 );
 assertSameValue(true, $restrictedCallback['payload']['has_in_call_back'], 'Granted Callback option must be editable.');
 assertSameValue(true, $restrictedCallback['payload']['has_out_call_back'], 'Unauthorized Callback option must retain its current value.');
 
-$secureCall = FonikAddonsValidator::secureCall(['enabled' => 'true']);
-assertSameValue(true, $secureCall['enabled'], 'Secure Call enabled must be normalized.');
-assertSameValue(false, $secureCall['has_record'], 'Secure Call recording must default to false.');
+$privateCallOptions = [60 => '1 hour', 360 => '6 hours'];
+$secureCall = FonikAddonsValidator::secureCall(['enabled' => 'true', 'callback_ttl_minutes' => '360'], $privateCallOptions);
+assertSameValue([], $secureCall['errors'], 'Private Call must accept new TTL choices returned by the API.');
+assertSameValue(
+	['enabled' => true, 'has_record' => false, 'callback_ttl_minutes' => 360],
+	$secureCall['payload'],
+	'Private Call must send the chosen TTL and preserve the existing checkbox handling.'
+);
+$invalidSecureCall = FonikAddonsValidator::secureCall(['callback_ttl_minutes' => '120'], $privateCallOptions);
+assertSameValue(1, count($invalidSecureCall['errors']), 'Private Call must reject options missing from the API response.');
 
 $recordingNotify = FonikAddonsValidator::recordingNotify([
 	'enabled' => 'true',
@@ -139,6 +151,17 @@ assertSameValue([], $recordingNotify['errors'], 'A valid Recording Notify payloa
 assertSameValue('WEBHOOK', $recordingNotify['payload']['delivery_type'], 'Recording delivery type must be normalized.');
 
 require_once dirname(__DIR__).'/resources/classes/fonik_addons_page.php';
+$ttlSelect = FonikAddonsPage::callbackTtlSelect([60 => '1 hour', 360 => '<6 hours>'], 360);
+assertSameValue(
+	true,
+	str_contains($ttlSelect, 'name="callback_ttl_minutes"') && str_contains($ttlSelect, 'value="360" selected="selected">&lt;6 hours&gt;'),
+	'The timeout control must select the saved choice and escape API labels.'
+);
+assertSameValue(
+	true,
+	str_contains(FonikAddonsPage::callbackTtlSelect($privateCallOptions, 30), 'value="" selected="selected" disabled="disabled"'),
+	'The timeout control must require an explicit choice when the old value is unsupported.'
+);
 $pageReflection = new ReflectionClass(FonikAddonsPage::class);
 $accessDeniedMessage = $pageReflection->getReflectionConstant('ACCESS_DENIED_MESSAGE');
 assertSameValue(

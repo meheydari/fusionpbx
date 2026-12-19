@@ -4,6 +4,15 @@ declare(strict_types=1);
 
 final class FonikAddonsValidator
 {
+	public const DEFAULT_CALLBACK_TTL_MINUTES = 1440;
+	public const CALLBACK_TTL_OPTIONS = [
+		60 => '۱ ساعت',
+		120 => '۲ ساعت',
+		240 => '۴ ساعت',
+		1440 => '۱ روز',
+	];
+
+	private const INVALID_CALLBACK_TTL = 'مدت اعتبار تماس بازگشتی را از گزینه‌های مجاز انتخاب کنید.';
 	/** @param array<string, mixed> $input
 	 *  @return array<string, mixed>
 	 */
@@ -95,14 +104,9 @@ final class FonikAddonsValidator
 	public static function callback(array $input, ?array $allowedFlags = null, array $current = []): array
 	{
 		$allowedFlags ??= ['has_in_call_back', 'has_out_call_back', 'has_normal_call_back'];
-		$range = (int) ($input['callback_check_range'] ?? 30);
-		$errors = in_array($range, [30, 60, 90, 2880], true)
-			? []
-			: ['بازه Callback باید یکی از مقادیر ۳۰، ۶۰، ۹۰ یا ۲۸۸۰ دقیقه باشد.'];
-
+		$ttl = self::callbackTtl($input['callback_ttl_minutes'] ?? null, self::CALLBACK_TTL_OPTIONS);
 		$payload = [
 			'enabled' => self::boolean($input['enabled'] ?? false),
-			'callback_check_range' => $range,
 		];
 		foreach (['has_in_call_back', 'has_out_call_back', 'has_normal_call_back'] as $flag) {
 			$payload[$flag] = in_array($flag, $allowedFlags, true)
@@ -110,21 +114,43 @@ final class FonikAddonsValidator
 				: self::boolean($current[$flag] ?? false);
 		}
 
+		if ($ttl !== null) {
+			$payload['callback_ttl_minutes'] = $ttl;
+		}
+
 		return [
 			'payload' => $payload,
-			'errors' => $errors,
+			'errors' => $ttl === null ? [self::INVALID_CALLBACK_TTL] : [],
 		];
 	}
 
-	/** @param array<string, mixed> $input
-	 *  @return array<string, mixed>
+	/**
+	 * @param array<string, mixed> $input
+	 * @param array<int, string> $ttlOptions
+	 * @return array{payload: array<string, mixed>, errors: list<string>}
 	 */
-	public static function secureCall(array $input): array
+	public static function secureCall(array $input, array $ttlOptions): array
 	{
-		return [
+		$ttl = self::callbackTtl($input['callback_ttl_minutes'] ?? null, $ttlOptions);
+		$payload = [
 			'enabled' => self::boolean($input['enabled'] ?? false),
 			'has_record' => self::boolean($input['has_record'] ?? false),
 		];
+		if ($ttl !== null) {
+			$payload['callback_ttl_minutes'] = $ttl;
+		}
+
+		return [
+			'payload' => $payload,
+			'errors' => $ttl === null ? [self::INVALID_CALLBACK_TTL] : [],
+		];
+	}
+
+	private static function callbackTtl(mixed $value, array $options): ?int
+	{
+		$minutes = (is_string($value) || is_int($value)) ? filter_var($value, FILTER_VALIDATE_INT) : false;
+
+		return $minutes !== false && isset($options[$minutes]) ? $minutes : null;
 	}
 
 	/** @param array<string, mixed> $input

@@ -11,19 +11,29 @@ require_once __DIR__.'/resources/classes/fonik_addons_page.php';
 FonikAddonsPage::requireAccess('fonik_secure_call_manage');
 $context = FonikAddonsPage::context();
 $service = ['exists' => false, 'data' => [], 'error' => ''];
+$ttlOptions = ['options' => [], 'error' => ''];
 
 if ($context['company_exists'] && $context['error'] === '') {
 	$service = FonikAddonsPage::loadService($context['api'], (int) $context['company']['id'], 'private-call-service');
+	if ($service['error'] === '') {
+		$ttlOptions = $context['api']->getPrivateCallTtlOptions();
+	}
 }
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && $context['company_exists'] && $context['error'] === '') {
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && $ttlOptions['options'] !== []) {
 	FonikAddonsPage::validatePostToken();
-	$payload = FonikAddonsValidator::secureCall($_POST);
-	$result = FonikAddonsPage::saveService($context['api'], (int) $context['company']['id'], 'private-call-service', $payload);
-	FonikAddonsPage::completeSave($result, 'secure_call.php');
+	$validation = FonikAddonsValidator::secureCall($_POST, $ttlOptions['options']);
+	if ($validation['errors'] !== []) {
+		message::add(implode(' ', $validation['errors']), 'negative');
+	}
+	else {
+		$result = FonikAddonsPage::saveService($context['api'], (int) $context['company']['id'], 'private-call-service', $validation['payload']);
+		FonikAddonsPage::completeSave($result, 'secure_call.php');
+	}
 }
 
 $data = $service['data'];
+$ttl = $service['exists'] ? ($data['callback_ttl_minutes'] ?? null) : FonikAddonsValidator::DEFAULT_CALLBACK_TTL_MINUTES;
 $document['title'] = 'تماس امن';
 require_once 'resources/header.php';
 FonikAddonsPage::start(
@@ -44,11 +54,15 @@ elseif (!$context['company_exists']) {
 elseif ($service['error'] !== '') {
 	FonikAddonsPage::notice($service['error'], 'error');
 }
+elseif ($ttlOptions['error'] !== '') {
+	FonikAddonsPage::notice($ttlOptions['error'], 'error');
+}
 else {
 	FonikAddonsPage::formStart();
 	FonikAddonsPage::fieldsStart();
 	FonikAddonsPage::field('وضعیت سرویس', FonikAddonsPage::checkbox('enabled', $data['enabled'] ?? false));
 	FonikAddonsPage::field('ضبط تماس', FonikAddonsPage::checkbox('has_record', $data['has_record'] ?? false));
+	FonikAddonsPage::field('مدت اعتبار تماس بازگشتی', FonikAddonsPage::callbackTtlSelect($ttlOptions['options'], $ttl));
 	FonikAddonsPage::fieldsEnd();
 	FonikAddonsPage::submit();
 	echo '</form>';

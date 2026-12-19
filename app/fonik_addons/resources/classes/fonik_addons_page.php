@@ -307,6 +307,22 @@ final class FonikAddonsPage
 			'><span class="slider"></span></label>';
 	}
 
+	/** @param array<int, string> $options */
+	public static function callbackTtlSelect(array $options, mixed $current): string
+	{
+		$current = is_int($current) || is_string($current) ? (string) $current : '';
+		$select = '<select class="formfld" name="callback_ttl_minutes" required="required">';
+		if (!isset($options[$current])) {
+			$select .= '<option value="" selected="selected" disabled="disabled">مدت اعتبار را انتخاب کنید</option>';
+		}
+		foreach ($options as $minutes => $label) {
+			$selected = (string) $minutes === $current ? ' selected="selected"' : '';
+			$select .= '<option value="'.escape((string) $minutes).'"'.$selected.'>'.escape($label).'</option>';
+		}
+
+		return $select.'</select>';
+	}
+
 	public static function submit(string $label = 'ذخیره تنظیمات'): void
 	{
 		echo '<div class="fonik-form-actions">'.button::create([
@@ -344,6 +360,7 @@ final class FonikAddonsPage
 		}
 
 		$defaults = [
+			'click_to_call_documentation_url' => 'https://{domain}/docs/Click-To-Call.pdf',
 			'popup_documentation_url' => 'https://{domain}/docs/Pop-up.pdf',
 			'recording_notify_documentation_url' => 'https://{domain}/docs/record-notify.pdf',
 			'secure_call_documentation_url' => 'https://{domain}/docs/security-call.pdf',

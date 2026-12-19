@@ -41,13 +41,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $context['company_exists'] && $cont
 }
 
 $data = $service['data'];
-$range = (int) ($data['callback_check_range'] ?? 30);
-$rangeOptions = [30 => '۳۰ دقیقه', 60 => '۶۰ دقیقه', 90 => '۹۰ دقیقه', 2880 => 'دو روز'];
-$rangeSelect = '<select class="formfld" name="callback_check_range">';
-foreach ($rangeOptions as $value => $label) {
-	$rangeSelect .= '<option value="'.$value.'"'.($range === $value ? ' selected="selected"' : '').'>'.escape($label).'</option>';
-}
-$rangeSelect .= '</select>';
+$ttl = $service['exists'] ? ($data['callback_ttl_minutes'] ?? null) : FonikAddonsValidator::DEFAULT_CALLBACK_TTL_MINUTES;
 
 $document['title'] = 'تماس بازگشتی';
 require_once 'resources/header.php';
@@ -80,7 +74,7 @@ else {
 	if (in_array('has_normal_call_back', $allowedCallbackFlags, true)) {
 		FonikAddonsPage::field('تماس‌های بی‌پاسخ', FonikAddonsPage::checkbox('has_normal_call_back', $data['has_normal_call_back'] ?? false));
 	}
-	FonikAddonsPage::field('بازه بررسی', $rangeSelect);
+	FonikAddonsPage::field('مدت اعتبار تماس بازگشتی', FonikAddonsPage::callbackTtlSelect(FonikAddonsValidator::CALLBACK_TTL_OPTIONS, $ttl));
 	FonikAddonsPage::fieldsEnd();
 	FonikAddonsPage::submit();
 	echo '</form>';

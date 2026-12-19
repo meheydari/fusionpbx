@@ -66,7 +66,7 @@
 		$apps[$x]['default_settings'][$y]['default_setting_category'] = "fonik_addons";
 		$apps[$x]['default_settings'][$y]['default_setting_subcategory'] = "click_to_call_documentation_url";
 		$apps[$x]['default_settings'][$y]['default_setting_name'] = "text";
-		$apps[$x]['default_settings'][$y]['default_setting_value'] = "";
+		$apps[$x]['default_settings'][$y]['default_setting_value'] = "https://{domain}/docs/Click-To-Call.pdf";
 		$apps[$x]['default_settings'][$y]['default_setting_enabled'] = "true";
 		$apps[$x]['default_settings'][$y]['default_setting_description'] = "Click to Call documentation URL.";
 		$y++;

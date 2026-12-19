@@ -1,9 +1,9 @@
 <?php
 
 	$y = 0;
-	$apps[$x]['menu'][$y]['title']['en-us'] = "افزودنی‌ها";
-	$apps[$x]['menu'][$y]['title']['en-gb'] = "افزودنی‌ها";
-	$apps[$x]['menu'][$y]['title']['fa-ir'] = "افزودنی‌ها";
+	$apps[$x]['menu'][$y]['title']['en-us'] = "افزونه‌ها";
+	$apps[$x]['menu'][$y]['title']['en-gb'] = "افزونه‌ها";
+	$apps[$x]['menu'][$y]['title']['fa-ir'] = "افزونه‌ها";
 	$apps[$x]['menu'][$y]['uuid'] = "929a8d95-1ddb-4400-9a12-6d94b461ec66";
 	$apps[$x]['menu'][$y]['parent_uuid'] = "";
 	$apps[$x]['menu'][$y]['category'] = "internal";

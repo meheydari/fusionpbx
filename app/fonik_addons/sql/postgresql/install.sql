@@ -196,7 +196,7 @@ WHERE NOT EXISTS (
 -- Convert the existing item into a parent menu.
 UPDATE v_menu_items
 SET menu_item_parent_uuid = NULL,
-	menu_item_title = 'افزودنی‌ها',
+	menu_item_title = 'افزونه‌ها',
 	menu_item_link = '',
 	menu_item_icon = 'fa-puzzle-piece',
 	menu_item_order = 22,
@@ -205,7 +205,7 @@ WHERE uuid = '929a8d95-1ddb-4400-9a12-6d94b461ec66'::uuid;
 
 WITH menu_rows(item_uuid, parent_uuid, title, link, icon, item_order) AS (
 	VALUES
-		('929a8d95-1ddb-4400-9a12-6d94b461ec66'::uuid, NULL::uuid, 'افزودنی‌ها', '', 'fa-puzzle-piece', 22),
+		('929a8d95-1ddb-4400-9a12-6d94b461ec66'::uuid, NULL::uuid, 'افزونه‌ها', '', 'fa-puzzle-piece', 22),
 		('b0af7bb9-c86a-4252-9ce0-ecd8488d895b'::uuid, '929a8d95-1ddb-4400-9a12-6d94b461ec66'::uuid, 'تنظیمات شرکت', '/app/fonik_addons/company.php', 'fa-building', 10),
 		('db0eefde-f64b-408f-ae9f-789fc24fca1a'::uuid, '929a8d95-1ddb-4400-9a12-6d94b461ec66'::uuid, 'کلیک برای تماس', '/app/fonik_addons/click_to_call.php', 'fa-phone', 20),
 		('94b4cce1-a6c4-4918-a631-0252bfb18957'::uuid, '929a8d95-1ddb-4400-9a12-6d94b461ec66'::uuid, 'پاپ‌آپ تماس', '/app/fonik_addons/popup.php', 'fa-bell', 30),

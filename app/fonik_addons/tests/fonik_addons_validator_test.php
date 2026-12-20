@@ -157,6 +157,19 @@ assertSameValue(
 	str_contains($ttlSelect, 'name="callback_ttl_minutes"') && str_contains($ttlSelect, 'value="360" selected="selected">&lt;6 hours&gt;'),
 	'The timeout control must select the saved choice and escape API labels.'
 );
+$localizedTtlSelect = FonikAddonsPage::callbackTtlSelect(
+	[60 => '1 hour', 120 => '2 hours', 240 => '4 hours', 1440 => '1 day'],
+	120,
+	FonikAddonsValidator::CALLBACK_TTL_OPTIONS
+);
+assertSameValue(
+	true,
+	str_contains($localizedTtlSelect, 'value="60">۱ ساعت</option>') &&
+	str_contains($localizedTtlSelect, 'value="120" selected="selected">۲ ساعت</option>') &&
+	str_contains($localizedTtlSelect, 'value="240">۴ ساعت</option>') &&
+	str_contains($localizedTtlSelect, 'value="1440">۱ روز</option>'),
+	'The Private Call timeout control must replace standard API labels with Persian labels.'
+);
 assertSameValue(
 	true,
 	str_contains(FonikAddonsPage::callbackTtlSelect($privateCallOptions, 30), 'value="" selected="selected" disabled="disabled"'),

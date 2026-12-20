@@ -62,7 +62,14 @@ else {
 	FonikAddonsPage::fieldsStart();
 	FonikAddonsPage::field('وضعیت سرویس', FonikAddonsPage::checkbox('enabled', $data['enabled'] ?? false));
 	FonikAddonsPage::field('ضبط تماس', FonikAddonsPage::checkbox('has_record', $data['has_record'] ?? false));
-	FonikAddonsPage::field('مدت اعتبار تماس بازگشتی', FonikAddonsPage::callbackTtlSelect($ttlOptions['options'], $ttl));
+	FonikAddonsPage::field(
+		'مدت اعتبار تماس بازگشتی',
+		FonikAddonsPage::callbackTtlSelect(
+			$ttlOptions['options'],
+			$ttl,
+			FonikAddonsValidator::CALLBACK_TTL_OPTIONS
+		)
+	);
 	FonikAddonsPage::fieldsEnd();
 	FonikAddonsPage::submit();
 	echo '</form>';

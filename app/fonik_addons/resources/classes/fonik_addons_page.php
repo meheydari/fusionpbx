@@ -307,8 +307,11 @@ final class FonikAddonsPage
 			'><span class="slider"></span></label>';
 	}
 
-	/** @param array<int, string> $options */
-	public static function callbackTtlSelect(array $options, mixed $current): string
+	/**
+	 * @param array<int, string> $options
+	 * @param array<int, string> $displayLabels
+	 */
+	public static function callbackTtlSelect(array $options, mixed $current, array $displayLabels = []): string
 	{
 		$current = is_int($current) || is_string($current) ? (string) $current : '';
 		$select = '<select class="formfld" name="callback_ttl_minutes" required="required">';
@@ -317,7 +320,8 @@ final class FonikAddonsPage
 		}
 		foreach ($options as $minutes => $label) {
 			$selected = (string) $minutes === $current ? ' selected="selected"' : '';
-			$select .= '<option value="'.escape((string) $minutes).'"'.$selected.'>'.escape($label).'</option>';
+			$displayLabel = $displayLabels[(int) $minutes] ?? $label;
+			$select .= '<option value="'.escape((string) $minutes).'"'.$selected.'>'.escape($displayLabel).'</option>';
 		}
 
 		return $select.'</select>';

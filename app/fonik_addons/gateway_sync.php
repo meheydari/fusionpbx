@@ -20,7 +20,7 @@ $document['title'] = 'همگام‌سازی درگاه‌ها';
 require_once 'resources/header.php';
 FonikAddonsPage::start(
 	'همگام‌سازی درگاه‌ها',
-	'منظور از «درگاه»، در واقع همان ترانک نکسفون است. در صورت ایجاد هرگونه تغییر در ترانک‌های فعلی نکسفون، از جمله خرید خطوط جدید و استفاده از آن‌ها در سرویس‌های API، لازم است اطلاعات ترانک‌های فعال در حساب کاربری دریافت و با سامانه Fonik همگام‌سازی شود.',
+	'',
 	'gateway_sync_documentation_url'
 );
 FonikAddonsPage::panelStart();
@@ -33,7 +33,10 @@ elseif (!$context['company_exists']) {
 }
 else {
 	FonikAddonsPage::formStart();
-	FonikAddonsPage::notice('درگاه‌های فعال حساب جاری دریافت و با سامانه Fonik همگام می‌شوند.', 'info');
+	FonikAddonsPage::notice(
+		'درگاه همان ترانک نکسفون است. پس از هرگونه تغییر در ترانک‌های نکسفون، از جمله خرید خطوط جدید یا استفاده از آن‌ها در سرویس‌های API، با اجرای همگام‌سازی، اطلاعات درگاه‌های فعال حساب جاری دریافت و با سامانه Fonik همگام می‌شود.',
+		'info'
+	);
 	FonikAddonsPage::submit('شروع همگام‌سازی');
 	echo '</form>';
 }

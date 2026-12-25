@@ -1,0 +1,259 @@
+<?php
+
+declare(strict_types=1);
+
+require_once dirname(__DIR__, 2).'/resources/require.php';
+require_once 'resources/check_auth.php';
+require_once __DIR__.'/resources/classes/fonik_api_client.php';
+require_once __DIR__.'/resources/classes/fonik_addons_page.php';
+require_once __DIR__.'/resources/classes/fonik_campaign.php';
+
+FonikAddonsPage::requireAccess('fonik_campaign_manage');
+$context = FonikAddonsPage::context();
+$api = $context['api'];
+$companyId = (int) ($context['company']['id'] ?? 0);
+$companyKey = (string) ($context['company']['api_key'] ?? '');
+$scope = $context['domain'].':'.$companyId;
+$id = filter_var($_GET['id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) ?: null;
+$mode = $_GET['view'] ?? '';
+$url = 'campaigns.php'.($id === null ? '' : '?id='.$id);
+$error = $context['error'];
+$campaign = $campaigns = $preview = $errors = [];
+$canRecord = false;
+
+if ($context['company_exists'] && $error === '') {
+	$service = FonikAddonsPage::loadService($api, $companyId, 'campaign-call-service');
+	$canRecord = ($service['data']['has_record'] ?? false) === true;
+	if ($service['error'] !== '') {
+		$error = 'دریافت وضعیت سرویس کمپین انجام نشد.';
+	}
+	elseif (($service['data']['enabled'] ?? false) !== true) {
+		$error = 'سرویس کمپین فعال نیست.';
+	}
+	elseif ($id !== null || $mode !== 'new') {
+		$result = $api->campaigns($companyId, $companyKey, $id);
+		if (!$result['ok']) {
+			$error = $result['status'] === 404 && $id !== null ? 'کمپین پیدا نشد.' : 'دریافت اطلاعات کمپین انجام نشد.';
+		}
+		elseif ($id !== null) {
+			$campaign = $result['data'];
+		}
+		else {
+			$campaigns = $result['data'];
+		}
+	}
+}
+
+$status = (string) ($campaign['status'] ?? '');
+$editable = $id === null || $status === 'scheduled';
+$cancellable = $id !== null && in_array($status, ['scheduled', 'running'], true);
+$form = [
+	'name' => $campaign['name'] ?? '',
+	'numbers' => implode("\n", (array) ($campaign['numbers'] ?? [])),
+	'start_datetime' => FonikCampaign::date((string) ($campaign['start_datetime'] ?? ''), 'Y-m-d\TH:i:s'),
+	'interval' => $campaign['interval'] ?? '',
+	'gateway' => $campaign['gateway_number'] ?? '',
+	'queue_number' => $campaign['queue_number'] ?? '',
+	'record_call' => $campaign['record_call'] ?? false,
+];
+$post = $_SERVER['REQUEST_METHOD'] === 'POST';
+if ($post && $context['company_exists'] && $error === '') {
+	FonikAddonsPage::validatePostToken();
+	$action = $_POST['action'] ?? '';
+	if (($_POST['scope'] ?? '') !== $scope) {
+		$errors[] = 'دامنه فعال تغییر کرده است. صفحه را دوباره باز کنید.';
+	}
+	elseif ($action === 'cancel' && $cancellable) {
+		$result = $api->cancelCampaign($companyId, $companyKey, $id);
+		if ($result['ok']) {
+			message::add('کمپین لغو شد.');
+			FonikAddonsPage::redirect($url);
+		}
+		$errors[] = FonikCampaign::error($result['error']);
+	}
+	elseif ($action === 'preview' && $editable) {
+		foreach ($form as $field => $value) {
+			$form[$field] = is_string($_POST[$field] ?? null) ? $_POST[$field] : '';
+		}
+		$validated = FonikCampaign::validate($form, $canRecord);
+		$errors = $validated['errors'];
+		if ($errors === []) {
+			$nonce = bin2hex(random_bytes(24));
+			$preview = $validated + ['nonce' => $nonce];
+			$_SESSION['fonik_campaign_preview'] = [
+				'nonce' => $nonce, 'scope' => $scope, 'id' => $id,
+				'payload' => $validated['payload'], 'expires' => time() + 900,
+				'updated_at' => $campaign['updated_at'] ?? null,
+			];
+		}
+	}
+	elseif ($action === 'save' && $editable) {
+		$pending = $_SESSION['fonik_campaign_preview'] ?? [];
+		$nonce = $_POST['preview'] ?? '';
+		if (is_string($nonce) && isset($pending['nonce']) && hash_equals($pending['nonce'], $nonce)
+			&& $pending['scope'] === $scope && $pending['id'] === $id && $pending['expires'] >= time()
+			&& $pending['updated_at'] === ($campaign['updated_at'] ?? null)
+			&& (!$pending['payload']['record_call'] || $canRecord)) {
+			unset($_SESSION['fonik_campaign_preview']);
+			$payload = $pending['payload'];
+			if ($id !== null && $payload['gateway'] === ($campaign['gateway_number'] ?? null)) {
+				unset($payload['gateway']);
+			}
+			if ($id !== null && !$canRecord) {
+				unset($payload['record_call']);
+			}
+			$result = $api->saveCampaign($companyId, $companyKey, $payload, $id);
+			if ($result['ok']) {
+				message::add('کمپین ذخیره شد.');
+				$savedId = (int) ($result['data']['id'] ?? $id);
+				FonikAddonsPage::redirect('campaigns.php'.($savedId > 0 ? '?id='.$savedId : ''));
+			}
+			$errors[] = FonikCampaign::error($result['error']);
+			$form = $pending['payload'];
+			$form['numbers'] = implode("\n", $form['numbers']);
+			$form['start_datetime'] = FonikCampaign::date($form['start_datetime'], 'Y-m-d\TH:i:s');
+		}
+		else {
+			$errors[] = 'پیش‌نمایش منقضی شده است. دوباره زمان‌بندی را بررسی کنید.';
+		}
+	}
+	elseif ($action !== 'cancel') {
+		$errors[] = 'این عملیات در وضعیت فعلی کمپین مجاز نیست.';
+	}
+	else {
+		$errors[] = 'این کمپین دیگر قابل لغو نیست.';
+	}
+}
+
+$showForm = $editable && ($mode === 'new' || $mode === 'edit' || $preview !== [] || ($post && in_array($_POST['action'] ?? '', ['preview', 'save'], true)));
+$title = $showForm ? ($id === null ? 'کمپین جدید' : 'ویرایش کمپین') : 'کمپین تماس';
+$document['title'] = $title;
+require_once 'resources/header.php';
+FonikAddonsPage::start($title, '', 'campaign_documentation_url');
+FonikAddonsPage::panelStart();
+?>
+<?php if ($error !== ''): ?>
+	<?php FonikAddonsPage::notice($error, 'error'); ?>
+<?php elseif (!$context['company_exists']): ?>
+	<?php FonikAddonsPage::companyMissing(); ?>
+<?php else: ?>
+	<?php if ($errors !== []) { FonikAddonsPage::notice(implode(' ', $errors), 'error'); } ?>
+	<?php if ($id !== null || $showForm): ?>
+		<?= button::create(['type' => 'button', 'label' => 'فهرست کمپین‌ها', 'icon' => 'list', 'link' => 'campaigns.php']) ?>
+	<?php endif; ?>
+	<?php if ($preview !== []): ?>
+		<?php FonikAddonsPage::formStart(); ?>
+		<input type="hidden" name="action" value="save">
+		<input type="hidden" name="scope" value="<?= escape($scope) ?>">
+		<input type="hidden" name="preview" value="<?= escape($preview['nonce']) ?>">
+		<?php FonikAddonsPage::fieldsStart(); ?>
+		<?php FonikAddonsPage::field('تعداد شماره‌ها', (string) count($preview['payload']['numbers'])); ?>
+		<?php FonikAddonsPage::field('آخرین ارسال تقریبی', '<bdi>'.escape($preview['last']).'</bdi>'); ?>
+		<?php FonikAddonsPage::fieldsEnd(); ?>
+		<?php FonikAddonsPage::submit('تأیید و ذخیره'); ?>
+		</form>
+	<?php elseif ($showForm): ?>
+		<?php FonikAddonsPage::formStart(); ?>
+		<input type="hidden" name="action" value="preview">
+		<input type="hidden" name="scope" value="<?= escape($scope) ?>">
+		<?php
+		FonikAddonsPage::fieldsStart();
+		foreach ([
+			'name' => ['نام کمپین', 'text', 'auto'],
+			'numbers' => ['شماره‌های مقصد', 'textarea', 'ltr'],
+			'start_datetime' => ['زمان شروع (تهران)', 'datetime-local', 'ltr'],
+			'interval' => ['فاصله تماس‌ها (ثانیه)', 'number', 'ltr'],
+			'gateway' => ['شماره درگاه', 'tel', 'ltr'],
+			'queue_number' => ['شماره صف', 'tel', 'ltr'],
+		] as $name => [$label, $type, $direction]) {
+			$value = escape((string) $form[$name]);
+			$attributes = ' class="formfld" required name="'.$name.'" aria-label="'.$label.'" dir="'.$direction.'"';
+			$element = $type === 'textarea'
+				? '<textarea'.$attributes.' rows="5" spellcheck="false">'.$value.'</textarea>'
+				: '<input'.$attributes.' type="'.$type.'" value="'.$value.'"'.match ($type) {
+					'number' => ' min="1" step="1"',
+					'datetime-local' => ' step="1"',
+					default => '',
+				}.'>';
+			FonikAddonsPage::field($label, $element);
+		}
+		if ($canRecord) {
+			FonikAddonsPage::field('ضبط تماس', FonikAddonsPage::checkbox('record_call', $form['record_call']));
+		}
+		FonikAddonsPage::fieldsEnd();
+		FonikAddonsPage::submit('بررسی زمان‌بندی');
+		?>
+		</form>
+	<?php elseif ($id !== null): ?>
+		<?php if ($editable): ?>
+			<?= button::create(['type' => 'button', 'label' => 'ویرایش', 'icon' => 'edit', 'link' => $url.'&view=edit']) ?>
+		<?php endif; ?>
+		<?php if ($cancellable && $mode !== 'cancel'): ?>
+			<?= button::create(['type' => 'button', 'label' => 'لغو کمپین', 'icon' => 'times', 'link' => $url.'&view=cancel']) ?>
+		<?php endif; ?>
+		<?php
+		$numbers = (array) ($campaign['numbers'] ?? []);
+		FonikAddonsPage::fieldsStart();
+		foreach ([
+			'نام کمپین' => $form['name'],
+			'وضعیت' => FonikCampaign::status($status),
+			'شماره‌های برداشته‌شده' => (int) ($campaign['current_index'] ?? 0).' / '.count($numbers),
+			'زمان برنامه‌ریزی‌شده (تهران)' => FonikCampaign::date((string) ($campaign['start_datetime'] ?? '')),
+			'شروع اجرا' => FonikCampaign::date((string) ($campaign['started_at'] ?? '')),
+			'پایان اجرا' => FonikCampaign::date((string) ($campaign['completed_at'] ?? '')),
+			'زمان لغو' => FonikCampaign::date((string) ($campaign['cancelled_at'] ?? '')),
+			'فاصله تماس‌ها (ثانیه)' => $form['interval'],
+			'شماره درگاه' => $form['gateway'],
+			'شماره صف' => $form['queue_number'],
+			'ضبط تماس' => $form['record_call'] ? 'فعال' : 'غیرفعال',
+		] as $label => $value) {
+			if ($value !== '') {
+				FonikAddonsPage::field($label, '<bdi>'.escape((string) $value).'</bdi>');
+			}
+		}
+		FonikAddonsPage::field('شماره‌های مقصد', '<textarea class="formfld" aria-label="شماره‌های مقصد" dir="ltr" rows="5" readonly>'.escape($form['numbers']).'</textarea>');
+		FonikAddonsPage::fieldsEnd();
+		if (!empty($campaign['execution_error'])) {
+			FonikAddonsPage::notice(FonikCampaign::error((string) $campaign['execution_error']), 'error');
+		}
+		?>
+		<?php if ($mode === 'cancel' && $cancellable): ?>
+			<?php FonikAddonsPage::formStart(); ?>
+			<input type="hidden" name="action" value="cancel">
+			<input type="hidden" name="scope" value="<?= escape($scope) ?>">
+			<?php FonikAddonsPage::submit('تأیید لغو کمپین'); ?>
+			</form>
+		<?php elseif (!$post && $errors === [] && $cancellable): ?>
+			<script src="<?= escape(PROJECT_PATH) ?>/app/fonik_addons/resources/js/campaign-refresh.js" defer></script>
+		<?php endif; ?>
+	<?php else: ?>
+		<?= button::create(['type' => 'button', 'label' => 'کمپین جدید', 'icon' => 'plus', 'link' => 'campaigns.php?view=new']) ?>
+		<?php if ($campaigns === []): ?>
+			<?php FonikAddonsPage::notice('کمپینی ثبت نشده است.', 'info'); ?>
+		<?php else: ?>
+			<div class="table-responsive">
+				<table width="100%" class="list">
+					<thead><tr class="list-header">
+						<th scope="col">نام کمپین</th><th scope="col">زمان شروع (تهران)</th>
+						<th scope="col">وضعیت</th><th scope="col">شماره‌های برداشته‌شده</th>
+					</tr></thead>
+					<tbody>
+					<?php foreach ($campaigns as $row): ?>
+						<?php if (!is_array($row) || (int) ($row['id'] ?? 0) <= 0) { continue; } ?>
+						<tr class="list-row">
+							<td><a href="campaigns.php?id=<?= (int) $row['id'] ?>"><?= escape((string) ($row['name'] ?? '')) ?></a></td>
+							<td><bdi><?= escape(FonikCampaign::date((string) ($row['start_datetime'] ?? ''))) ?></bdi></td>
+							<td><?= escape(FonikCampaign::status((string) ($row['status'] ?? ''))) ?></td>
+							<td><bdi><?= (int) ($row['current_index'] ?? 0) ?> / <?= count((array) ($row['numbers'] ?? [])) ?></bdi></td>
+						</tr>
+					<?php endforeach; ?>
+					</tbody>
+				</table>
+			</div>
+		<?php endif; ?>
+	<?php endif; ?>
+<?php endif; ?>
+<?php
+FonikAddonsPage::panelEnd();
+FonikAddonsPage::end();
+require_once 'resources/footer.php';

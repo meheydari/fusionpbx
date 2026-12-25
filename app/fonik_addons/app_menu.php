@@ -110,4 +110,16 @@
 	$apps[$x]['menu'][$y]['groups'][] = "admin";
 	$apps[$x]['menu'][$y]['groups'][] = "superadmin";
 
+	$y++;
+	$apps[$x]['menu'][$y] = [
+		'title' => ['en-us' => 'کمپین تماس', 'en-gb' => 'کمپین تماس', 'fa-ir' => 'کمپین تماس'],
+		'uuid' => 'c39ae718-ab18-4656-9492-79b145acd26c',
+		'parent_uuid' => '929a8d95-1ddb-4400-9a12-6d94b461ec66',
+		'category' => 'internal',
+		'icon' => 'fa-bullhorn',
+		'path' => '/app/fonik_addons/campaigns.php',
+		'order' => '80',
+		'groups' => ['user', 'admin', 'superadmin'],
+	];
+
 ?>

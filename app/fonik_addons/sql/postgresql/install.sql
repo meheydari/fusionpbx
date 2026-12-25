@@ -67,7 +67,8 @@ WHERE domain_uuid IS NULL
 		'fonik_callback_missed',
 		'fonik_gateway_sync',
 		'fonik_recording_notify_manage',
-		'fonik_secure_call_manage'
+		'fonik_secure_call_manage',
+		'fonik_campaign_manage'
 	);
 
 WITH permission_rows(permission_name, permission_description) AS (
@@ -80,7 +81,8 @@ WITH permission_rows(permission_name, permission_description) AS (
 		('fonik_callback_missed', 'Manage missed Callback for the active tenant'),
 		('fonik_gateway_sync', 'Synchronize gateways for the active tenant'),
 		('fonik_recording_notify_manage', 'Manage recording notifications for the active tenant'),
-		('fonik_secure_call_manage', 'Manage Secure Call for the active tenant')
+		('fonik_secure_call_manage', 'Manage Secure Call for the active tenant'),
+		('fonik_campaign_manage', 'Manage Call Campaigns for the active tenant')
 )
 INSERT INTO v_permissions (
 	permission_uuid,
@@ -159,7 +161,8 @@ WITH setting_rows(
 		('cfda0b41-2cf6-489a-ae98-4a9891f6f89e'::uuid, 'callback_documentation_url', 'text', '', 90, 'Callback documentation URL.'),
 		('e6f39d49-d422-40fd-89b1-fea72f411fb8'::uuid, 'gateway_sync_documentation_url', 'text', '', 100, 'Gateway synchronization documentation URL.'),
 		('380ee17d-a3fa-4fdd-bbf0-1433f68ec80b'::uuid, 'recording_notify_documentation_url', 'text', 'https://{domain}/docs/record-notify.pdf', 110, 'Recording notification documentation URL.'),
-		('dca59f0a-9807-4333-8aa6-b12863f7edd4'::uuid, 'secure_call_documentation_url', 'text', 'https://{domain}/docs/security-call.pdf', 120, 'Secure Call documentation URL.')
+		('dca59f0a-9807-4333-8aa6-b12863f7edd4'::uuid, 'secure_call_documentation_url', 'text', 'https://{domain}/docs/security-call.pdf', 120, 'Secure Call documentation URL.'),
+		('9c773ab2-60ce-46cf-a441-a1e195047cfd'::uuid, 'campaign_documentation_url', 'text', '', 130, 'Call Campaign documentation URL.')
 )
 INSERT INTO v_default_settings (
 	default_setting_uuid,
@@ -212,7 +215,8 @@ WITH menu_rows(item_uuid, parent_uuid, title, link, icon, item_order) AS (
 		('44903cd9-a1e4-45ab-a004-f24b8bdd9061'::uuid, '929a8d95-1ddb-4400-9a12-6d94b461ec66'::uuid, 'تماس بازگشتی', '/app/fonik_addons/callback.php', 'fa-reply', 40),
 		('161ebc6f-fea1-4a57-8897-2804ab28085d'::uuid, '929a8d95-1ddb-4400-9a12-6d94b461ec66'::uuid, 'همگام‌سازی درگاه‌ها', '/app/fonik_addons/gateway_sync.php', 'fa-refresh', 50),
 		('5fe78340-7118-4db7-8952-e45e3b7046f7'::uuid, '929a8d95-1ddb-4400-9a12-6d94b461ec66'::uuid, 'اعلان رکورد تماس', '/app/fonik_addons/record_notify.php', 'fa-file-audio-o', 60),
-		('be128886-1fe0-4c3d-9a52-2535c40a0bdd'::uuid, '929a8d95-1ddb-4400-9a12-6d94b461ec66'::uuid, 'تماس امن', '/app/fonik_addons/secure_call.php', 'fa-lock', 70)
+		('be128886-1fe0-4c3d-9a52-2535c40a0bdd'::uuid, '929a8d95-1ddb-4400-9a12-6d94b461ec66'::uuid, 'تماس امن', '/app/fonik_addons/secure_call.php', 'fa-lock', 70),
+		('c39ae718-ab18-4656-9492-79b145acd26c'::uuid, '929a8d95-1ddb-4400-9a12-6d94b461ec66'::uuid, 'کمپین تماس', '/app/fonik_addons/campaigns.php', 'fa-bullhorn', 80)
 ), targets AS (
 	SELECT
 		m.menu_uuid,
@@ -266,7 +270,8 @@ WITH menu_rows(item_uuid, title, link, icon, item_order) AS (
 		('44903cd9-a1e4-45ab-a004-f24b8bdd9061'::uuid, 'تماس بازگشتی', '/app/fonik_addons/callback.php', 'fa-reply', 40),
 		('161ebc6f-fea1-4a57-8897-2804ab28085d'::uuid, 'همگام‌سازی درگاه‌ها', '/app/fonik_addons/gateway_sync.php', 'fa-refresh', 50),
 		('5fe78340-7118-4db7-8952-e45e3b7046f7'::uuid, 'اعلان رکورد تماس', '/app/fonik_addons/record_notify.php', 'fa-file-audio-o', 60),
-		('be128886-1fe0-4c3d-9a52-2535c40a0bdd'::uuid, 'تماس امن', '/app/fonik_addons/secure_call.php', 'fa-lock', 70)
+		('be128886-1fe0-4c3d-9a52-2535c40a0bdd'::uuid, 'تماس امن', '/app/fonik_addons/secure_call.php', 'fa-lock', 70),
+		('c39ae718-ab18-4656-9492-79b145acd26c'::uuid, 'کمپین تماس', '/app/fonik_addons/campaigns.php', 'fa-bullhorn', 80)
 )
 UPDATE v_menu_items AS item
 SET menu_item_parent_uuid = parent.menu_item_uuid,
@@ -289,6 +294,7 @@ SET menu_item_description = CASE uuid
 	WHEN '161ebc6f-fea1-4a57-8897-2804ab28085d'::uuid THEN 'Gateway Synchronization'
 	WHEN '5fe78340-7118-4db7-8952-e45e3b7046f7'::uuid THEN 'Record Notify'
 	WHEN 'be128886-1fe0-4c3d-9a52-2535c40a0bdd'::uuid THEN 'Secure Call'
+	WHEN 'c39ae718-ab18-4656-9492-79b145acd26c'::uuid THEN 'Call Campaign'
 	ELSE menu_item_description
 END
 WHERE uuid IN (
@@ -299,7 +305,8 @@ WHERE uuid IN (
 	'44903cd9-a1e4-45ab-a004-f24b8bdd9061'::uuid,
 	'161ebc6f-fea1-4a57-8897-2804ab28085d'::uuid,
 	'5fe78340-7118-4db7-8952-e45e3b7046f7'::uuid,
-	'be128886-1fe0-4c3d-9a52-2535c40a0bdd'::uuid
+	'be128886-1fe0-4c3d-9a52-2535c40a0bdd'::uuid,
+	'c39ae718-ab18-4656-9492-79b145acd26c'::uuid
 );
 
 WITH menu_languages AS (
@@ -319,7 +326,8 @@ WITH menu_languages AS (
 		'44903cd9-a1e4-45ab-a004-f24b8bdd9061'::uuid,
 		'161ebc6f-fea1-4a57-8897-2804ab28085d'::uuid,
 		'5fe78340-7118-4db7-8952-e45e3b7046f7'::uuid,
-		'be128886-1fe0-4c3d-9a52-2535c40a0bdd'::uuid
+		'be128886-1fe0-4c3d-9a52-2535c40a0bdd'::uuid,
+		'c39ae718-ab18-4656-9492-79b145acd26c'::uuid
 	)
 )
 INSERT INTO v_menu_languages (
@@ -368,7 +376,10 @@ WITH menu_groups(item_uuid, group_name) AS (
 		('5fe78340-7118-4db7-8952-e45e3b7046f7'::uuid, 'superadmin'),
 		('be128886-1fe0-4c3d-9a52-2535c40a0bdd'::uuid, 'user'),
 		('be128886-1fe0-4c3d-9a52-2535c40a0bdd'::uuid, 'admin'),
-		('be128886-1fe0-4c3d-9a52-2535c40a0bdd'::uuid, 'superadmin')
+		('be128886-1fe0-4c3d-9a52-2535c40a0bdd'::uuid, 'superadmin'),
+		('c39ae718-ab18-4656-9492-79b145acd26c'::uuid, 'user'),
+		('c39ae718-ab18-4656-9492-79b145acd26c'::uuid, 'admin'),
+		('c39ae718-ab18-4656-9492-79b145acd26c'::uuid, 'superadmin')
 ), target_items AS (
 	SELECT menu_item_uuid, menu_uuid, uuid FROM v_menu_items
 ), target_groups AS (
@@ -419,6 +430,7 @@ WHERE uuid IN (
 	'44903cd9-a1e4-45ab-a004-f24b8bdd9061'::uuid,
 	'161ebc6f-fea1-4a57-8897-2804ab28085d'::uuid,
 	'5fe78340-7118-4db7-8952-e45e3b7046f7'::uuid,
-	'be128886-1fe0-4c3d-9a52-2535c40a0bdd'::uuid
+	'be128886-1fe0-4c3d-9a52-2535c40a0bdd'::uuid,
+	'c39ae718-ab18-4656-9492-79b145acd26c'::uuid
 )
 GROUP BY menu_uuid;

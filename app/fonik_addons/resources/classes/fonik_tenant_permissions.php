@@ -16,6 +16,7 @@ final class FonikTenantPermissions
 			'fonik_gateway_sync' => 'همگام‌سازی درگاه‌ها',
 			'fonik_recording_notify_manage' => 'اعلان رکورد تماس',
 			'fonik_secure_call_manage' => 'تماس امن',
+			'fonik_campaign_manage' => 'کمپین تماس',
 		];
 	}
 

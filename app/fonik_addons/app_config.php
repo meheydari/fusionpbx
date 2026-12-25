@@ -109,6 +109,14 @@
 		$apps[$x]['default_settings'][$y]['default_setting_value'] = "https://{domain}/docs/security-call.pdf";
 		$apps[$x]['default_settings'][$y]['default_setting_enabled'] = "true";
 		$apps[$x]['default_settings'][$y]['default_setting_description'] = "Secure Call documentation URL.";
+		$y++;
+		$apps[$x]['default_settings'][$y]['default_setting_uuid'] = "9c773ab2-60ce-46cf-a441-a1e195047cfd";
+		$apps[$x]['default_settings'][$y]['default_setting_category'] = "fonik_addons";
+		$apps[$x]['default_settings'][$y]['default_setting_subcategory'] = "campaign_documentation_url";
+		$apps[$x]['default_settings'][$y]['default_setting_name'] = "text";
+		$apps[$x]['default_settings'][$y]['default_setting_value'] = "";
+		$apps[$x]['default_settings'][$y]['default_setting_enabled'] = "true";
+		$apps[$x]['default_settings'][$y]['default_setting_description'] = "Call Campaign documentation URL.";
 
 	//permission details - service permissions are granted per domain
 		$y = 0;
@@ -139,5 +147,8 @@
 		$y++;
 		$apps[$x]['permissions'][$y]['name'] = "fonik_secure_call_manage";
 		$apps[$x]['permissions'][$y]['menu']['uuid'] = "be128886-1fe0-4c3d-9a52-2535c40a0bdd";
+		$y++;
+		$apps[$x]['permissions'][$y]['name'] = "fonik_campaign_manage";
+		$apps[$x]['permissions'][$y]['menu']['uuid'] = "c39ae718-ab18-4656-9492-79b145acd26c";
 
 ?>

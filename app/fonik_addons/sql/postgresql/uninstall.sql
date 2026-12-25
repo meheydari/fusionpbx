@@ -15,7 +15,8 @@ WHERE menu_item_uuid IN (
 		'44903cd9-a1e4-45ab-a004-f24b8bdd9061'::uuid,
 		'161ebc6f-fea1-4a57-8897-2804ab28085d'::uuid,
 		'5fe78340-7118-4db7-8952-e45e3b7046f7'::uuid,
-		'be128886-1fe0-4c3d-9a52-2535c40a0bdd'::uuid
+		'be128886-1fe0-4c3d-9a52-2535c40a0bdd'::uuid,
+		'c39ae718-ab18-4656-9492-79b145acd26c'::uuid
 	)
 );
 
@@ -31,7 +32,8 @@ WHERE menu_item_uuid IN (
 		'44903cd9-a1e4-45ab-a004-f24b8bdd9061'::uuid,
 		'161ebc6f-fea1-4a57-8897-2804ab28085d'::uuid,
 		'5fe78340-7118-4db7-8952-e45e3b7046f7'::uuid,
-		'be128886-1fe0-4c3d-9a52-2535c40a0bdd'::uuid
+		'be128886-1fe0-4c3d-9a52-2535c40a0bdd'::uuid,
+		'c39ae718-ab18-4656-9492-79b145acd26c'::uuid
 	)
 );
 
@@ -43,7 +45,8 @@ WHERE uuid IN (
 	'44903cd9-a1e4-45ab-a004-f24b8bdd9061'::uuid,
 	'161ebc6f-fea1-4a57-8897-2804ab28085d'::uuid,
 	'5fe78340-7118-4db7-8952-e45e3b7046f7'::uuid,
-	'be128886-1fe0-4c3d-9a52-2535c40a0bdd'::uuid
+	'be128886-1fe0-4c3d-9a52-2535c40a0bdd'::uuid,
+	'c39ae718-ab18-4656-9492-79b145acd26c'::uuid
 );
 
 DELETE FROM v_menu_items
@@ -63,7 +66,8 @@ WHERE permission_name IN (
 	'fonik_callback_missed',
 	'fonik_gateway_sync',
 	'fonik_recording_notify_manage',
-	'fonik_secure_call_manage'
+	'fonik_secure_call_manage',
+	'fonik_campaign_manage'
 );
 
 DELETE FROM v_permissions

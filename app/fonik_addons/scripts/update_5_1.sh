@@ -184,6 +184,7 @@ prompt_optional CALLBACK_DOC_URL "مستندات تماس بازگشتی" ""
 prompt_optional GATEWAY_DOC_URL "مستندات همگام‌سازی درگاه‌ها" ""
 prompt_optional RECORD_DOC_URL "مستندات اعلان رکورد تماس" "https://{domain}/docs/record-notify.pdf"
 prompt_optional SECURE_DOC_URL "مستندات تماس امن" "https://{domain}/docs/security-call.pdf"
+prompt_optional CAMPAIGN_DOC_URL "مستندات کمپین تماس" ""
 
 validate_optional_url "Company documentation URL" "$COMPANY_DOC_URL"
 validate_optional_url "Click to Call documentation URL" "$CLICK_DOC_URL"
@@ -192,6 +193,7 @@ validate_optional_url "Callback documentation URL" "$CALLBACK_DOC_URL"
 validate_optional_url "Gateway documentation URL" "$GATEWAY_DOC_URL"
 validate_optional_url "Recording documentation URL" "$RECORD_DOC_URL"
 validate_optional_url "Secure Call documentation URL" "$SECURE_DOC_URL"
+validate_optional_url "Call Campaign documentation URL" "$CAMPAIGN_DOC_URL"
 
 printf '\nخلاصه تنظیمات:\n'
 printf '  App directory: %s\n' "$APP_DIR"
@@ -270,6 +272,7 @@ write_setting_update "$CONFIG_SQL" "callback_documentation_url" "text" "$CALLBAC
 write_setting_update "$CONFIG_SQL" "gateway_sync_documentation_url" "text" "$GATEWAY_DOC_URL"
 write_setting_update "$CONFIG_SQL" "recording_notify_documentation_url" "text" "$RECORD_DOC_URL"
 write_setting_update "$CONFIG_SQL" "secure_call_documentation_url" "text" "$SECURE_DOC_URL"
+write_setting_update "$CONFIG_SQL" "campaign_documentation_url" "text" "$CAMPAIGN_DOC_URL"
 
 cat >>"$CONFIG_SQL" <<'SQL'
 COMMIT;
@@ -302,14 +305,15 @@ SELECT COUNT(DISTINCT uuid) FROM v_menu_items WHERE uuid IN (
   '44903cd9-a1e4-45ab-a004-f24b8bdd9061',
   '161ebc6f-fea1-4a57-8897-2804ab28085d',
   '5fe78340-7118-4db7-8952-e45e3b7046f7',
-  'be128886-1fe0-4c3d-9a52-2535c40a0bdd'
+  'be128886-1fe0-4c3d-9a52-2535c40a0bdd',
+  'c39ae718-ab18-4656-9492-79b145acd26c'
 );
 SQL
 )"
 mapfile -t VERIFY_COUNTS <<<"$VERIFY_OUTPUT"
-[[ "${VERIFY_COUNTS[0]:-}" == "9" ]] || fail "Expected 9 Fonik permissions; found ${VERIFY_COUNTS[0]:-unknown}."
-[[ "${VERIFY_COUNTS[1]:-}" == "12" ]] || fail "Expected 12 Fonik default settings; found ${VERIFY_COUNTS[1]:-unknown}."
-[[ "${VERIFY_COUNTS[2]:-}" == "8" ]] || fail "Expected 8 Fonik menu items; found ${VERIFY_COUNTS[2]:-unknown}."
+[[ "${VERIFY_COUNTS[0]:-}" == "10" ]] || fail "Expected 10 Fonik permissions; found ${VERIFY_COUNTS[0]:-unknown}."
+[[ "${VERIFY_COUNTS[1]:-}" == "13" ]] || fail "Expected 13 Fonik default settings; found ${VERIFY_COUNTS[1]:-unknown}."
+[[ "${VERIFY_COUNTS[2]:-}" == "9" ]] || fail "Expected 9 Fonik menu items; found ${VERIFY_COUNTS[2]:-unknown}."
 
 STORED_API_URL="$(sudo -u postgres psql --tuples-only --no-align --dbname "$DB_NAME" --command "SELECT default_setting_value FROM v_default_settings WHERE default_setting_category='fonik_addons' AND default_setting_subcategory='api_base_url' AND default_setting_name='text';")"
 STORED_API_KEY_LENGTH="$(sudo -u postgres psql --tuples-only --no-align --dbname "$DB_NAME" --command "SELECT length(default_setting_value) FROM v_default_settings WHERE default_setting_category='fonik_addons' AND default_setting_subcategory='admin_api_key' AND default_setting_name='text';")"
@@ -335,7 +339,7 @@ printf 'آپدیت با موفقیت انجام شد.\n'
 printf 'Start commit: %s\n' "$START_COMMIT"
 printf 'Final commit: %s\n' "$(git rev-parse HEAD)"
 printf 'Backup: %s\n' "$BACKUP_DIR"
-printf 'Permissions: 9 | Default settings: 12 | Menu items: 8\n'
+printf 'Permissions: 10 | Default settings: 13 | Menu items: 9\n'
 printf 'Default tenant state: disabled\n'
 printf 'اکنون از FusionPBX خارج و دوباره وارد شوید.\n'
 printf 'برای tenant موردنظر، شرکت و دسترسی سرویس‌ها را از صفحه تنظیمات شرکت ثبت کنید.\n'

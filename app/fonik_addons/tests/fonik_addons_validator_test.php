@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 require_once dirname(__DIR__).'/resources/classes/fonik_addons_validator.php';
+require_once dirname(__DIR__).'/resources/classes/fonik_campaign.php';
 
 function assertSameValue(mixed $expected, mixed $actual, string $message): void
 {
@@ -11,6 +12,24 @@ function assertSameValue(mixed $expected, mixed $actual, string $message): void
 		exit(1);
 	}
 }
+
+$campaignInput = [
+	'name' => 'کمپین آزمایشی',
+	'numbers' => "۰۹۱۲۰۰۰۰۰۰۰، 09120000001\n09120000002",
+	'start_datetime' => '2027-01-15T10:00:15',
+	'interval' => '۱۸۰',
+	'gateway' => '۰۲۱۰۰۰۰۰۰۰۰',
+	'queue_number' => '۸۰۰',
+	'record_call' => 'true',
+];
+$campaign = FonikCampaign::validate($campaignInput, true);
+assertSameValue([], $campaign['errors'], 'A valid campaign must be accepted.');
+assertSameValue(['09120000000', '09120000001', '09120000002'], $campaign['payload']['numbers'], 'Keep number order and leading zeroes.');
+assertSameValue('2027-01-15T10:00:15+03:30', $campaign['payload']['start_datetime'], 'Preserve seconds and send the Tehran offset.');
+assertSameValue('2027/01/15 10:06:15', $campaign['last'], 'Estimate the last dispatch from the gaps between calls.');
+assertSameValue(1, count(FonikCampaign::validate($campaignInput, false)['errors']), 'Reject recording when the company lacks permission.');
+assertSameValue(1, count(FonikCampaign::validate(array_replace($campaignInput, ['interval' => '0']), true)['errors']), 'Reject a zero interval.');
+assertSameValue(1, count(FonikCampaign::validate(array_replace($campaignInput, ['start_datetime' => '2027-02-30T10:00']), true)['errors']), 'Reject an invalid calendar date.');
 
 if (!function_exists('if_group')) {
 	function if_group(string $group): bool
@@ -239,7 +258,7 @@ FonikTenantPermissions::save(
 	'22222222-2222-4222-8222-222222222222',
 	['fonik_click_to_call_manage' => 'true']
 );
-assertSameValue(16, count(database::$executedSql), 'Saving tenant permissions must update or insert all eight module permissions.');
+assertSameValue(18, count(database::$executedSql), 'Saving tenant permissions must update or insert all nine module permissions.');
 assertSameValue(true, str_contains(database::$executedSql[0], '"permission_assigned":"true"'), 'The selected permission must be persisted as true.');
 assertSameValue(false, str_contains(database::$executedSql[0], '"group_name"'), 'The update query must not receive unused PDO parameters.');
 
@@ -257,7 +276,7 @@ assertSameValue(true, str_contains((string) $companyPageSource, "\$context['comp
 assertSameValue(false, str_contains((string) $companyPageSource, 'name="name" maxlength="255" value='), 'An existing company name must not remain editable.');
 assertSameValue(true, str_contains((string) $companyPageSource, "FonikAddonsPage::field('شناسه شرکت', '<span"), 'The company ID must be rendered as display-only text.');
 
-$servicePageFiles = ['click_to_call.php', 'popup.php', 'callback.php', 'gateway_sync.php', 'record_notify.php', 'secure_call.php'];
+$servicePageFiles = ['click_to_call.php', 'popup.php', 'callback.php', 'gateway_sync.php', 'record_notify.php', 'secure_call.php', 'campaigns.php'];
 foreach ($servicePageFiles as $servicePageFile) {
 	$servicePageSource = file_get_contents(dirname(__DIR__).'/'.$servicePageFile);
 	assertSameValue(true, is_string($servicePageSource), $servicePageFile.' source must be readable.');

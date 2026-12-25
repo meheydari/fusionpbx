@@ -15,6 +15,7 @@ DECLARE
 	allow_gateway_sync boolean := FALSE;
 	allow_recording_notify boolean := FALSE;
 	allow_secure_call boolean := FALSE;
+	allow_campaign boolean := FALSE;
 	target_domain_uuid uuid;
 	target_group_uuid uuid;
 	permission_names text[] := ARRAY[
@@ -25,7 +26,8 @@ DECLARE
 		'fonik_callback_missed',
 		'fonik_gateway_sync',
 		'fonik_recording_notify_manage',
-		'fonik_secure_call_manage'
+		'fonik_secure_call_manage',
+		'fonik_campaign_manage'
 	];
 	permission_enabled boolean;
 	i integer;
@@ -64,6 +66,7 @@ BEGIN
 			WHEN 'fonik_gateway_sync' THEN allow_gateway_sync
 			WHEN 'fonik_recording_notify_manage' THEN allow_recording_notify
 			WHEN 'fonik_secure_call_manage' THEN allow_secure_call
+			WHEN 'fonik_campaign_manage' THEN allow_campaign
 			ELSE FALSE
 		END;
 
@@ -115,6 +118,7 @@ WHERE p.permission_name IN (
 	'fonik_callback_missed',
 	'fonik_gateway_sync',
 	'fonik_recording_notify_manage',
-	'fonik_secure_call_manage'
+	'fonik_secure_call_manage',
+	'fonik_campaign_manage'
 )
 ORDER BY d.domain_name, p.group_name, p.permission_name;

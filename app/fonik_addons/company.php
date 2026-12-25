@@ -10,6 +10,10 @@ require_once __DIR__.'/resources/classes/fonik_tenant_permissions.php';
 
 FonikAddonsPage::requireAccess('fonik_company_settings', true);
 $context = FonikAddonsPage::context();
+$campaignService = ['exists' => false, 'data' => [], 'error' => ''];
+if ($context['company_exists'] && $context['error'] === '') {
+	$campaignService = FonikAddonsPage::loadService($context['api'], (int) $context['company']['id'], 'campaign-call-service');
+}
 
 if ($context['company_exists'] && !FonikAddonsPage::featureEnabled()) {
 	try {
@@ -23,7 +27,19 @@ if ($context['company_exists'] && !FonikAddonsPage::featureEnabled()) {
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 	FonikAddonsPage::validatePostToken();
-	if ($context['error'] === '') {
+	if (($_POST['action'] ?? '') === 'campaign_service') {
+		if (($_POST['campaign_domain'] ?? '') !== $context['domain']) {
+			message::add('دامنه فعال تغییر کرده است. صفحه را دوباره باز کنید.', 'negative');
+		}
+		elseif ($context['company_exists'] && $context['error'] === '' && $campaignService['error'] === '') {
+			$result = FonikAddonsPage::saveService($context['api'], (int) $context['company']['id'], 'campaign-call-service', [
+				'enabled' => ($_POST['campaign_enabled'] ?? '') === 'true',
+				'has_record' => ($_POST['campaign_has_record'] ?? '') === 'true',
+			]);
+			FonikAddonsPage::completeSave($result, 'company.php');
+		}
+	}
+	elseif ($context['error'] === '') {
 		$result = ['ok' => true, 'status' => 200, 'data' => $context['company'], 'error' => ''];
 		if (!$context['company_exists']) {
 			$name = trim((string) ($_POST['name'] ?? ''));
@@ -101,5 +117,23 @@ else {
 }
 
 FonikAddonsPage::panelEnd();
+if ($context['company_exists'] && $context['error'] === '') {
+	FonikAddonsPage::panelStart('سرویس کمپین تماس');
+	if ($campaignService['error'] !== '') {
+		FonikAddonsPage::notice('دریافت تنظیمات سرویس کمپین انجام نشد.', 'error');
+	}
+	else {
+		FonikAddonsPage::formStart();
+		echo '<input type="hidden" name="action" value="campaign_service">';
+		echo '<input type="hidden" name="campaign_domain" value="'.escape($context['domain']).'">';
+		FonikAddonsPage::fieldsStart();
+		FonikAddonsPage::field('وضعیت سرویس', FonikAddonsPage::checkbox('campaign_enabled', $campaignService['data']['enabled'] ?? false));
+		FonikAddonsPage::field('اجازه ضبط تماس', FonikAddonsPage::checkbox('campaign_has_record', $campaignService['data']['has_record'] ?? false));
+		FonikAddonsPage::fieldsEnd();
+		FonikAddonsPage::submit('ذخیره تنظیمات کمپین');
+		echo '</form>';
+	}
+	FonikAddonsPage::panelEnd();
+}
 FonikAddonsPage::end();
 require_once 'resources/footer.php';

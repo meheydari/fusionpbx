@@ -102,9 +102,29 @@ final class FonikApiClient
 		return $this->request('PUT', 'company/'.$companyId.'/sync-gateways/');
 	}
 
+	public function campaigns(int $companyId, string $companyKey, ?int $campaignId = null): array
+	{
+		return $this->request('GET', $this->campaignPath($companyId, $campaignId), null, $companyKey);
+	}
+
+	public function saveCampaign(int $companyId, string $companyKey, array $payload, ?int $campaignId): array
+	{
+		return $this->request($campaignId === null ? 'POST' : 'PUT', $this->campaignPath($companyId, $campaignId), $payload, $companyKey);
+	}
+
+	public function cancelCampaign(int $companyId, string $companyKey, int $campaignId): array
+	{
+		return $this->request('POST', $this->campaignPath($companyId, $campaignId).'cancel/', null, $companyKey);
+	}
+
+	private function campaignPath(int $companyId, ?int $campaignId): string
+	{
+		return 'company/'.$companyId.'/campaign-call/'.($campaignId === null ? '' : $campaignId.'/');
+	}
+
 	private function servicePath(int $companyId, string $service): string
 	{
-		$allowed = ['click-to-call-service', 'popup-service', 'callback-service', 'private-call-service', 'recording-service'];
+		$allowed = ['click-to-call-service', 'popup-service', 'callback-service', 'private-call-service', 'recording-service', 'campaign-call-service'];
 		if (!in_array($service, $allowed, true)) {
 			throw new InvalidArgumentException('Unsupported Fonik service.');
 		}
@@ -125,10 +145,13 @@ final class FonikApiClient
 	/** @param array<string, mixed>|null $payload
 	 *  @return array{ok: bool, status: int, data: array<mixed>, error: string}
 	 */
-	private function request(string $method, string $path, ?array $payload = null): array
+	private function request(string $method, string $path, ?array $payload = null, ?string $companyKey = null): array
 	{
 		if (!$this->isConfigured()) {
 			return ['ok' => false, 'status' => 0, 'data' => [], 'error' => 'تنظیمات اتصال Fonik کامل نشده است.'];
+		}
+		if ($companyKey !== null && (trim($companyKey) === '' || preg_match('/[\r\n]/', $companyKey))) {
+			return ['ok' => false, 'status' => 0, 'data' => [], 'error' => 'کلید API شرکت در دسترس نیست.'];
 		}
 
 		$url = $this->baseUrl.ltrim($path, '/');
@@ -143,7 +166,7 @@ final class FonikApiClient
 			CURLOPT_HTTPHEADER => [
 				'Accept: application/json',
 				'Content-Type: application/json',
-				'ADMIN-API-KEY: '.$this->apiKey,
+				$companyKey === null ? 'ADMIN-API-KEY: '.$this->apiKey : 'X-API-KEY: '.$companyKey,
 			],
 			CURLOPT_CONNECTTIMEOUT => $this->connectTimeout,
 			CURLOPT_TIMEOUT => $this->requestTimeout,
@@ -154,7 +177,6 @@ final class FonikApiClient
 		if ($payload !== null) {
 			$json = json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
 			if ($json === false) {
-				curl_close($curl);
 				return ['ok' => false, 'status' => 0, 'data' => [], 'error' => 'امکان تبدیل اطلاعات به JSON وجود ندارد.'];
 			}
 			curl_setopt($curl, CURLOPT_POSTFIELDS, $json);
@@ -163,7 +185,6 @@ final class FonikApiClient
 		$body = curl_exec($curl);
 		$curlError = curl_error($curl);
 		$status = (int) curl_getinfo($curl, CURLINFO_HTTP_CODE);
-		curl_close($curl);
 
 		if ($body === false) {
 			error_log('[fonik_addons] API request failed: '.$curlError);

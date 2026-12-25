@@ -761,6 +761,7 @@ if (!class_exists('menu')) {
 				'161ebc6f-fea1-4a57-8897-2804ab28085d' => 'Gateway Synchronization',
 				'5fe78340-7118-4db7-8952-e45e3b7046f7' => 'Record Notify',
 				'be128886-1fe0-4c3d-9a52-2535c40a0bdd' => 'Secure Call',
+				'c39ae718-ab18-4656-9492-79b145acd26c' => 'Call Campaign',
 			];
 
 			return $fonik_tooltips[$row['uuid'] ?? ''] ?? ($row['menu_item_description'] ?? $row['menu_language_title'] ?? '');

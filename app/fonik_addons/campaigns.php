@@ -127,9 +127,26 @@ if ($post && $context['company_exists'] && $error === '') {
 
 $showForm = $editable && ($mode === 'new' || $mode === 'edit' || $preview !== [] || ($post && in_array($_POST['action'] ?? '', ['preview', 'save'], true)));
 $title = $showForm ? ($id === null ? 'کمپین جدید' : 'ویرایش کمپین') : 'کمپین تماس';
+$actions = [];
+if ($id !== null || $showForm) {
+	$actions[] = ['label' => 'بازگشت', 'id' => 'btn_back', 'link' => $showForm && $id !== null ? $url : 'campaigns.php'];
+}
+if ($error === '' && $context['company_exists']) {
+	if ($showForm) {
+		$actions[] = [
+			'type' => 'submit',
+			'id' => 'btn_save',
+			'form' => 'fonik-campaign-form',
+			'label' => $preview === [] ? 'بررسی زمان‌بندی' : 'تأیید و ذخیره',
+		];
+	}
+	elseif ($id === null) {
+		$actions[] = ['label' => 'افزودن', 'id' => 'btn_add', 'link' => 'campaigns.php?view=new'];
+	}
+}
 $document['title'] = $title;
 require_once 'resources/header.php';
-FonikAddonsPage::start($title, '', 'campaign_documentation_url');
+FonikAddonsPage::start($title, '', 'campaign_documentation_url', actions: $actions);
 FonikAddonsPage::panelStart();
 ?>
 <?php if ($error !== ''): ?>
@@ -138,11 +155,8 @@ FonikAddonsPage::panelStart();
 	<?php FonikAddonsPage::companyMissing(); ?>
 <?php else: ?>
 	<?php if ($errors !== []) { FonikAddonsPage::notice(implode(' ', $errors), 'error'); } ?>
-	<?php if ($id !== null || $showForm): ?>
-		<?= button::create(['type' => 'button', 'label' => 'فهرست کمپین‌ها', 'icon' => 'list', 'link' => 'campaigns.php']) ?>
-	<?php endif; ?>
 	<?php if ($preview !== []): ?>
-		<?php FonikAddonsPage::formStart(); ?>
+		<?php FonikAddonsPage::formStart('fonik-campaign-form'); ?>
 		<input type="hidden" name="action" value="save">
 		<input type="hidden" name="scope" value="<?= escape($scope) ?>">
 		<input type="hidden" name="preview" value="<?= escape($preview['nonce']) ?>">
@@ -150,10 +164,9 @@ FonikAddonsPage::panelStart();
 		<?php FonikAddonsPage::field('تعداد شماره‌ها', (string) count($preview['payload']['numbers'])); ?>
 		<?php FonikAddonsPage::field('آخرین ارسال تقریبی', '<bdi>'.escape($preview['last']).'</bdi>'); ?>
 		<?php FonikAddonsPage::fieldsEnd(); ?>
-		<?php FonikAddonsPage::submit('تأیید و ذخیره'); ?>
 		</form>
 	<?php elseif ($showForm): ?>
-		<?php FonikAddonsPage::formStart(); ?>
+		<?php FonikAddonsPage::formStart('fonik-campaign-form'); ?>
 		<input type="hidden" name="action" value="preview">
 		<input type="hidden" name="scope" value="<?= escape($scope) ?>">
 		<?php
@@ -170,8 +183,9 @@ FonikAddonsPage::panelStart();
 			$attributes = ' class="formfld" required name="'.$name.'" aria-label="'.$label.'" dir="'.$direction.'"';
 			$element = $type === 'textarea'
 				? '<textarea'.$attributes.' rows="5" spellcheck="false">'.$value.'</textarea>'
-				: '<input'.$attributes.' type="'.$type.'" value="'.$value.'"'.match ($type) {
+				: '<input'.$attributes.' type="'.($type === 'tel' ? 'text' : $type).'" value="'.$value.'"'.match ($type) {
 					'number' => ' min="1" step="1"',
+					'tel' => ' inputmode="tel"',
 					'datetime-local' => ' step="1"',
 					default => '',
 				}.'>';
@@ -181,7 +195,6 @@ FonikAddonsPage::panelStart();
 			FonikAddonsPage::field('ضبط تماس', FonikAddonsPage::checkbox('record_call', $form['record_call']));
 		}
 		FonikAddonsPage::fieldsEnd();
-		FonikAddonsPage::submit('بررسی زمان‌بندی');
 		?>
 		</form>
 	<?php elseif ($id !== null): ?>
@@ -227,7 +240,6 @@ FonikAddonsPage::panelStart();
 			<script src="<?= escape(PROJECT_PATH) ?>/app/fonik_addons/resources/js/campaign-refresh.js" defer></script>
 		<?php endif; ?>
 	<?php else: ?>
-		<?= button::create(['type' => 'button', 'label' => 'کمپین جدید', 'icon' => 'plus', 'link' => 'campaigns.php?view=new']) ?>
 		<?php if ($campaigns === []): ?>
 			<?php FonikAddonsPage::notice('کمپینی ثبت نشده است.', 'info'); ?>
 		<?php else: ?>

@@ -201,7 +201,7 @@ final class FonikAddonsPage
 		return ['exists' => false, 'data' => [], 'error' => $result['error']];
 	}
 
-	public static function start(string $title, string $description, string $documentationSetting, ?bool $active = null, ?string $companyApiKey = null): void
+	public static function start(string $title, string $description, string $documentationSetting, ?bool $active = null, ?string $companyApiKey = null, array $actions = []): void
 	{
 		$documentationUrl = self::documentationUrl($documentationSetting);
 		$companyApiKey = trim((string) $companyApiKey);
@@ -226,6 +226,9 @@ final class FonikAddonsPage
 				'id' => 'fonik-api-key-open',
 				'collapse' => 'hide-xs',
 			]);
+		}
+		foreach ($actions as $action) {
+			echo button::create($action);
 		}
 		echo '</div><div style="clear: both;"></div></div>';
 		if ($companyApiKey !== '') {
@@ -266,11 +269,11 @@ final class FonikAddonsPage
 		self::notice(self::COMPANY_MISSING_MESSAGE, 'warning');
 	}
 
-	public static function formStart(): void
+	public static function formStart(string $id = ''): void
 	{
 		$tokenObject = new token();
 		$formToken = $tokenObject->create($_SERVER['PHP_SELF']);
-		echo '<form method="post" class="fonik-form">';
+		echo '<form method="post" class="fonik-form"'.($id !== '' ? ' id="'.escape($id).'"' : '').'>';
 		echo '<input type="hidden" name="'.escape((string) $formToken['name']).'" value="'.escape((string) $formToken['hash']).'">';
 	}
 

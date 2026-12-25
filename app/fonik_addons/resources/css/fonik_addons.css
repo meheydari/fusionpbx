@@ -9,6 +9,19 @@
 .fonik-status--active { background: #e5f3eb; color: #28764d; }
 .fonik-panel-heading h2 { margin: 0 0 12px; font-size: inherit; }
 .fonik-fields .formfld { box-sizing: border-box; width: 100%; }
+#fonik-campaign-form textarea.formfld { height: auto; min-height: 7em; resize: vertical; }
+#fonik-campaign-form input[type="datetime-local"].formfld {
+	height: 34px;
+	margin: 1px 1px 0;
+	padding: 4px 6px;
+	border: 0;
+	border-radius: 6px;
+	background: #f9f9f9;
+	color: #7e8299;
+	font: inherit;
+	vertical-align: middle;
+}
+#fonik-campaign-form .formfld[dir="ltr"] { text-align: left; }
 .fonik-readonly-value { display: inline-block; padding: 7px 0; color: var(--text-color, inherit); overflow-wrap: anywhere; }
 .fonik-hint { margin-top: 4px; color: var(--text-color-disabled, #777); }
 .fonik-form-actions { margin-top: 15px; text-align: left; }

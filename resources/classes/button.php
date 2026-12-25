@@ -52,6 +52,7 @@ if (!class_exists('button')) {
 				$button .= !empty($array['name']) ? "name=".self::quote($array['name'])." " : null;
 				$button .= !empty($array['value']) ? "value=".self::quote($array['value'])." " : null;
 				$button .= !empty($array['id']) ? "id='".$array['id']."' " : null;
+				$button .= !empty($array['form']) ? "form=".self::quote($array['form'])." " : null;
 				$button .= !empty($array['label']) ? "alt=".self::quote($array['label'])." " : (!empty($array['title']) ? "alt=".self::quote($array['title'])." " : null);
 				if ($button_icons == 'only' || $button_icons == 'auto' || $array['title']) {
 					if (!empty($array['title']) || !empty($array['label'])) {

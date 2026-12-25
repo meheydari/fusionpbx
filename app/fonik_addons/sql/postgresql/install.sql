@@ -353,6 +353,15 @@ WHERE NOT EXISTS (
 		AND existing.menu_language = l.menu_language
 );
 
+-- Existing menu translations are used by both horizontal and side navigation.
+UPDATE v_menu_languages AS language
+SET menu_item_title = 'افزونه‌ها'
+FROM v_menu_items AS item
+WHERE item.uuid = '929a8d95-1ddb-4400-9a12-6d94b461ec66'::uuid
+	AND language.menu_item_uuid = item.menu_item_uuid
+	AND language.menu_uuid = item.menu_uuid
+	AND language.menu_item_title IN ('افزودنی‌ها', 'افزودنی ها');
+
 WITH menu_groups(item_uuid, group_name) AS (
 	VALUES
 		('929a8d95-1ddb-4400-9a12-6d94b461ec66'::uuid, 'user'),

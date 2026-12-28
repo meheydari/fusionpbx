@@ -241,8 +241,8 @@ FonikAddonsPage::panelStart();
 					.'<textarea'.$attributes.' rows="5" inputmode="tel" spellcheck="false">'.$value.'</textarea>'
 					.'<div class="campaign-number-toolbar" hidden>'
 					.'<span>جداکننده: اینتر، فاصله، ویرگول یا نقطه</span>'
-					.'<button type="button" class="btn btn-default" data-import-numbers>ورود فایل اکسل یا TXT</button>'
-					.'<input type="file" accept=".xlsx,.txt" data-numbers-file hidden>'
+					.'<button type="button" class="btn btn-default" data-import-numbers>ورود فایل TXT</button>'
+					.'<input type="file" accept=".txt" data-numbers-file hidden>'
 					.'<button type="button" class="btn btn-default" data-add-numbers>افزودن شماره‌ها</button></div>'
 					.'<p class="campaign-number-error" role="status" hidden></p></div>'
 				: '<input'.$attributes.' type="'.$type.'" value="'.$value.'"'.match ($type) {

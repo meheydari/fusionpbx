@@ -30,7 +30,7 @@ if ($context['company_exists'] && $error === '') {
 	elseif (($service['data']['enabled'] ?? false) !== true) {
 		$error = 'سرویس کمپین فعال نیست.';
 	}
-	elseif ($id !== null || $mode !== 'new') {
+	elseif ($id !== null || !in_array($mode, ['new', 'preview'], true)) {
 		$result = $api->campaigns($companyId, $companyKey, $id);
 		if (!$result['ok']) {
 			$error = $result['status'] === 404 && $id !== null ? 'کمپین پیدا نشد.' : 'دریافت اطلاعات کمپین انجام نشد.';

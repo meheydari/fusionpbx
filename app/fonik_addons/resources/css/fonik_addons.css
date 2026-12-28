@@ -7,6 +7,12 @@
 .fonik-description { margin: 0 0 18px; }
 .fonik-status { display: inline-block; padding: 5px 10px; border-radius: 4px; background: var(--input-disabled-background-color, #e9ecef); color: var(--input-disabled-text-color, #666); }
 .fonik-status--active { background: #e5f3eb; color: #28764d; }
+.campaign-status { padding: 2px 9px; border-radius: 999px; font-size: .875em; white-space: nowrap; }
+.campaign-status--scheduled { background: #fff3d4; color: #6d4b0d; }
+.campaign-status--running { background: #e5edfc; color: #234b85; }
+.campaign-status--completed { background: #e5f3eb; color: #206141; }
+.campaign-status--failed { background: #fde9e9; color: #8a3030; }
+.campaign-status--neutral { background: #eceef1; color: #4b5360; }
 .fonik-panel-heading h2 { margin: 0 0 12px; font-size: inherit; }
 .fonik-fields .formfld { box-sizing: border-box; width: 100%; }
 #fonik-campaign-form textarea.formfld { height: auto; min-height: 7em; resize: vertical; }

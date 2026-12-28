@@ -45,6 +45,26 @@ if ($context['company_exists'] && $error === '') {
 }
 
 $status = (string) ($campaign['status'] ?? '');
+$statusBadge = static function (string $status): string {
+	$tone = match ($status) {
+		'scheduled' => 'scheduled',
+		'running' => 'running',
+		'completed' => 'completed',
+		'failed' => 'failed',
+		default => 'neutral',
+	};
+	return '<span class="fonik-status campaign-status campaign-status--'.$tone.'">'
+		.escape(FonikCampaign::status($status)).'</span>';
+};
+$campaignDate = static function (string $value, bool $seconds = false): string {
+	$iso = FonikCampaign::date($value, DATE_ATOM);
+	if ($iso === '') {
+		return '';
+	}
+	return '<time dir="ltr" datetime="'.escape($iso).'" data-campaign-date'
+		.($seconds ? ' data-seconds' : '').'>'
+		.escape(FonikCampaign::date($iso, $seconds ? 'Y/m/d H:i:s' : 'Y/m/d H:i')).'</time>';
+};
 $editable = $id === null || $status === 'scheduled';
 $cancellable = $id !== null && in_array($status, ['scheduled', 'running'], true);
 $form = [
@@ -202,7 +222,7 @@ FonikAddonsPage::panelStart();
 		<?php FonikAddonsPage::fieldsStart(); ?>
 		<?php FonikAddonsPage::field('تعداد شماره‌ها', (string) count($preview['payload']['numbers'])); ?>
 		<?php FonikAddonsPage::field('حداکثر تعداد شماره‌های مجاز', (string) $preview['capacity']); ?>
-		<?php FonikAddonsPage::field('آخرین ارسال تقریبی', '<bdi>'.escape($preview['last']).'</bdi>'); ?>
+		<?php FonikAddonsPage::field('آخرین ارسال تقریبی', $campaignDate($preview['last'], true)); ?>
 		<?php FonikAddonsPage::fieldsEnd(); ?>
 		</form>
 	<?php elseif ($showForm): ?>
@@ -274,17 +294,24 @@ FonikAddonsPage::panelStart();
 			'نام کمپین' => $form['name'],
 			'وضعیت' => FonikCampaign::status($status),
 			'شماره‌های برداشته‌شده' => (int) ($campaign['current_index'] ?? 0).' / '.count($numbers),
-			'زمان برنامه‌ریزی‌شده (تهران)' => FonikCampaign::date((string) ($campaign['start_datetime'] ?? '')),
-			'شروع اجرا' => FonikCampaign::date((string) ($campaign['started_at'] ?? '')),
-			'پایان اجرا' => FonikCampaign::date((string) ($campaign['completed_at'] ?? '')),
-			'زمان لغو' => FonikCampaign::date((string) ($campaign['cancelled_at'] ?? '')),
 			'فاصله تماس‌ها (ثانیه)' => $form['interval'],
 			'ترانک نکسفون' => $form['gateway'],
 			'شماره صف' => $form['queue_number'],
 			'ضبط تماس' => $form['record_call'] ? 'فعال' : 'غیرفعال',
 		] as $label => $value) {
 			if ($value !== '') {
-				FonikAddonsPage::field($label, '<bdi>'.escape((string) $value).'</bdi>');
+				FonikAddonsPage::field($label, $label === 'وضعیت' ? $statusBadge($status) : '<bdi>'.escape((string) $value).'</bdi>');
+			}
+		}
+		foreach ([
+			'start_datetime' => 'زمان برنامه‌ریزی‌شده (تهران)',
+			'started_at' => 'شروع اجرا',
+			'completed_at' => 'پایان اجرا',
+			'cancelled_at' => 'زمان لغو',
+		] as $key => $label) {
+			$date = $campaignDate((string) ($campaign[$key] ?? ''));
+			if ($date !== '') {
+				FonikAddonsPage::field($label, $date);
 			}
 		}
 		$numberList = '—';
@@ -325,8 +352,8 @@ FonikAddonsPage::panelStart();
 						<?php if (!is_array($row) || (int) ($row['id'] ?? 0) <= 0) { continue; } ?>
 						<tr class="list-row">
 							<td><a href="campaigns.php?id=<?= (int) $row['id'] ?>"><?= escape((string) ($row['name'] ?? '')) ?></a></td>
-							<td><bdi><?= escape(FonikCampaign::date((string) ($row['start_datetime'] ?? ''))) ?></bdi></td>
-							<td><?= escape(FonikCampaign::status((string) ($row['status'] ?? ''))) ?></td>
+							<td><?= $campaignDate((string) ($row['start_datetime'] ?? '')) ?></td>
+							<td><?= $statusBadge((string) ($row['status'] ?? '')) ?></td>
 							<td><bdi><?= (int) ($row['current_index'] ?? 0) ?> / <?= count((array) ($row['numbers'] ?? [])) ?></bdi></td>
 						</tr>
 					<?php endforeach; ?>
@@ -336,6 +363,7 @@ FonikAddonsPage::panelStart();
 		<?php endif; ?>
 	<?php endif; ?>
 <?php endif; ?>
+<script src="<?= escape(PROJECT_PATH) ?>/app/fonik_addons/resources/js/campaign-dates.js" defer></script>
 <?php
 FonikAddonsPage::panelEnd();
 FonikAddonsPage::end();

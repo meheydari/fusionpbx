@@ -191,7 +191,7 @@ FonikAddonsPage::panelStart();
 		<input type="hidden" name="scope" value="<?= escape($scope) ?>">
 		<?php
 		FonikAddonsPage::fieldsStart();
-		foreach (['gateway' => ['درگاه', 'gateways'], 'queue_number' => ['صف تماس', 'queues']] as $name => [$label, $key]) {
+		foreach (['gateway' => ['ترانک نکسفون', 'gateways'], 'queue_number' => ['صف تماس', 'queues']] as $name => [$label, $key]) {
 			$element = '<select class="formfld" required name="'.$name.'" aria-label="'.$label.'"><option value="">انتخاب کنید</option>';
 			foreach ($destinations[$key] as $number => $option) {
 				$number = (string) $number;
@@ -216,7 +216,13 @@ FonikAddonsPage::panelStart();
 			$value = escape((string) $form[$name]);
 			$attributes = ' class="formfld" required name="'.$name.'" aria-label="'.$label.'" dir="'.$direction.'"';
 			$element = $type === 'textarea'
-				? '<textarea'.$attributes.' rows="5" spellcheck="false">'.$value.'</textarea>'
+				? '<div class="campaign-number-editor">'
+					.'<ul class="campaign-number-tags" aria-label="شماره‌های افزوده‌شده" hidden></ul>'
+					.'<textarea'.$attributes.' rows="5" inputmode="tel" spellcheck="false">'.$value.'</textarea>'
+					.'<div class="campaign-number-toolbar" hidden>'
+					.'<span>جداکننده: اینتر، فاصله، ویرگول یا نقطه</span>'
+					.'<button type="button" class="btn btn-default" data-add-numbers>افزودن شماره‌ها</button></div>'
+					.'<p class="campaign-number-error" role="status" hidden></p></div>'
 				: '<input'.$attributes.' type="'.$type.'" value="'.$value.'"'.match ($type) {
 					'number' => ' min="1" step="1"',
 					'datetime-local' => ' step="1"',
@@ -251,7 +257,7 @@ FonikAddonsPage::panelStart();
 			'پایان اجرا' => FonikCampaign::date((string) ($campaign['completed_at'] ?? '')),
 			'زمان لغو' => FonikCampaign::date((string) ($campaign['cancelled_at'] ?? '')),
 			'فاصله تماس‌ها (ثانیه)' => $form['interval'],
-			'شماره درگاه' => $form['gateway'],
+			'ترانک نکسفون' => $form['gateway'],
 			'شماره صف' => $form['queue_number'],
 			'ضبط تماس' => $form['record_call'] ? 'فعال' : 'غیرفعال',
 		] as $label => $value) {

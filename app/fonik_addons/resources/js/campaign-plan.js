@@ -6,16 +6,97 @@ const campaignEnd = campaignFields.namedItem('end_time');
 const campaignNumbers = campaignFields.namedItem('numbers');
 const persianInteger = new Intl.NumberFormat('fa-IR');
 
-function validateCampaignNumbers() {
+function setupCampaignNumbers() {
 	const digits = '۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩';
-	const numbers = campaignNumbers.value
-		.replace(/[۰-۹٠-٩]/g, (digit) => String(digits.indexOf(digit) % 10))
-		.split(/[\s,،.]+/u)
-		.filter(Boolean);
-	campaignNumbers.setCustomValidity(campaignNumbers.value !== '' &&
-		(numbers.length === 0 || numbers.some((number) => !/^09[0-9]{9}$/.test(number)))
-		? 'هر شماره مقصد باید ۱۱ رقمی باشد و با ۰۹ شروع شود.'
-		: '');
+	const separators = /[\s,،.]+/u;
+	const editor = campaignNumbers.closest('.campaign-number-editor');
+	const tags = editor.querySelector('.campaign-number-tags');
+	const toolbar = editor.querySelector('.campaign-number-toolbar');
+	const add = editor.querySelector('[data-add-numbers]');
+	const error = editor.querySelector('.campaign-number-error');
+	const submitted = document.createElement('input');
+	submitted.type = 'hidden';
+	submitted.name = campaignNumbers.name;
+	campaignNumbers.removeAttribute('name');
+	campaignNumbers.required = false;
+	campaignNumbers.after(submitted);
+	toolbar.hidden = false;
+
+	function syncNumbers() {
+		tags.hidden = tags.children.length === 0;
+		submitted.value = Array.from(tags.children, (tag) => tag.dataset.number).join('\n');
+		add.disabled = campaignNumbers.value.trim() === '';
+	}
+
+	function addNumber(number) {
+		const tag = document.createElement('li');
+		tag.dataset.number = number;
+		const label = document.createElement('bdi');
+		label.textContent = number.replace(/[0-9]/g, (digit) => digits[Number(digit)]);
+		const remove = document.createElement('button');
+		remove.type = 'button';
+		remove.textContent = '×';
+		remove.setAttribute('aria-label', 'حذف شماره ' + label.textContent);
+		remove.addEventListener('click', () => {
+			const next = tag.nextElementSibling || tag.previousElementSibling;
+			tag.remove();
+			syncNumbers();
+			(next?.querySelector('button') || campaignNumbers).focus();
+		});
+		tag.append(label, remove);
+		tags.append(tag);
+	}
+
+	function commitNumbers(includeLast) {
+		const parts = campaignNumbers.value.split(separators);
+		const draft = includeLast ? '' : parts.pop();
+		const rejected = [];
+		for (const part of parts.filter(Boolean)) {
+			const number = part.replace(/[۰-۹٠-٩]/g, (digit) => String(digits.indexOf(digit) % 10));
+			if (/^09[0-9]{9}$/.test(number)) {
+				addNumber(number);
+			} else {
+				rejected.push(part);
+			}
+		}
+		campaignNumbers.value = [...rejected, draft].filter(Boolean).join(' ');
+		error.textContent = rejected.length ? 'هر شماره مقصد باید ۱۱ رقمی باشد و با ۰۹ شروع شود.' : '';
+		error.hidden = !error.textContent;
+		campaignNumbers.setAttribute('aria-invalid', String(!error.hidden));
+		syncNumbers();
+		return rejected.length === 0;
+	}
+
+	campaignNumbers.addEventListener('input', (event) => {
+		if (!event.isComposing && (event.inputType === 'insertFromPaste' || /[\s,،.]$/u.test(campaignNumbers.value))) {
+			commitNumbers(event.inputType === 'insertFromPaste');
+		} else {
+			syncNumbers();
+		}
+	});
+	campaignNumbers.addEventListener('keydown', (event) => {
+		if (!event.isComposing && event.key === 'Enter') {
+			event.preventDefault();
+			commitNumbers(true);
+		}
+	});
+	add.addEventListener('click', () => {
+		commitNumbers(true);
+		campaignNumbers.focus();
+	});
+	campaignForm.addEventListener('submit', (event) => {
+		const valid = commitNumbers(true);
+		if (!valid || !submitted.value) {
+			event.preventDefault();
+			if (valid) {
+				error.textContent = 'حداقل یک شماره مقصد وارد کنید.';
+				error.hidden = false;
+				campaignNumbers.setAttribute('aria-invalid', 'true');
+			}
+			campaignNumbers.focus();
+		}
+	});
+	commitNumbers(true);
 }
 
 function updateCampaignCapacity() {
@@ -42,7 +123,5 @@ campaignQueue.addEventListener('change', () => {
 	updateCampaignCapacity();
 });
 campaignForm.addEventListener('input', updateCampaignCapacity);
-campaignNumbers.addEventListener('input', validateCampaignNumbers);
-window.addEventListener('pageshow', validateCampaignNumbers);
-validateCampaignNumbers();
+setupCampaignNumbers();
 updateCampaignCapacity();

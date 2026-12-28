@@ -48,7 +48,7 @@ final class FonikCampaign
 		$queue = $destinations['queues'][$payload['queue_number']] ?? null;
 		$operators = $queue['operators'] ?? 0;
 		if (!isset($destinations['gateways'][$payload['gateway']]) || $queue === null) {
-			$errors[] = 'درگاه و صف را از فهرست همین دامنه انتخاب کنید.';
+			$errors[] = 'ترانک نکسفون و صف را از فهرست همین دامنه انتخاب کنید.';
 		}
 		elseif ($operators === 0) {
 			$errors[] = 'صف انتخاب‌شده اپراتور ندارد.';
@@ -123,7 +123,7 @@ final class FonikCampaign
 			$errors[] = 'فاصله تماس‌ها باید یک عدد صحیح بزرگ‌تر از صفر باشد.';
 		}
 		if (!preg_match('/^\+?[0-9]+$/D', $gateway) || !preg_match('/^[0-9]+$/D', $queue)) {
-			$errors[] = 'شماره درگاه و شماره صف را بررسی کنید.';
+			$errors[] = 'شماره ترانک نکسفون و شماره صف را بررسی کنید.';
 		}
 		if ($record && !$canRecord) {
 			$errors[] = 'ضبط تماس برای این شرکت مجاز نیست.';
@@ -170,7 +170,7 @@ final class FonikCampaign
 	public static function error(string $code): string
 	{
 		return match ($code) {
-			'gateway_not_registered' => 'درگاه در زمان شروع ثبت نشده بود.',
+			'gateway_not_registered' => 'ترانک نکسفون در زمان شروع رجیستر نبود.',
 			'queue_not_found' => 'صف تماس پیدا نشد.',
 			'queue_has_no_agents' => 'صف تماس اپراتور ندارد.',
 			'service_not_active' => 'سرویس کمپین فعال نیست.',

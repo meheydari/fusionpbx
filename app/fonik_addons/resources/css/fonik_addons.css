@@ -22,6 +22,57 @@
 	vertical-align: middle;
 }
 #fonik-campaign-form .formfld[dir="ltr"] { text-align: left; }
+.campaign-number-editor {
+	border: 1px solid var(--input-border-color, #ccc);
+	border-radius: 6px;
+	overflow: hidden;
+}
+.campaign-number-editor:focus-within { border-color: #435c93; }
+.campaign-number-editor [hidden] { display: none; }
+.campaign-number-tags,
+.campaign-number-toolbar {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 8px;
+	padding: 8px 12px;
+}
+.campaign-number-tags {
+	margin: 0;
+	list-style: none;
+	border-bottom: 1px solid var(--input-border-color, #ccc);
+}
+.campaign-number-tags li {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	padding: 3px 8px;
+	border: 1px solid var(--input-border-color, #ccc);
+	border-radius: 999px;
+}
+.campaign-number-tags button {
+	width: 24px;
+	height: 24px;
+	padding: 0;
+	border: 0;
+	border-radius: 50%;
+	background: #e9ecef;
+	color: #304168;
+	font: inherit;
+	line-height: 1;
+	cursor: pointer;
+}
+#fonik-campaign-form .campaign-number-editor textarea.formfld {
+	display: block;
+	margin: 0;
+	padding: 10px 12px;
+	border-radius: 0;
+}
+.campaign-number-toolbar {
+	justify-content: space-between;
+	border-top: 1px solid var(--input-border-color, #ccc);
+}
+.campaign-number-error { margin: 0; padding: 8px 12px; color: #8a3030; }
 .fonik-readonly-value { display: inline-block; padding: 7px 0; color: var(--text-color, inherit); overflow-wrap: anywhere; }
 .fonik-hint { margin-top: 4px; color: var(--text-color-disabled, #777); }
 .fonik-form-actions { margin-top: 15px; text-align: left; }

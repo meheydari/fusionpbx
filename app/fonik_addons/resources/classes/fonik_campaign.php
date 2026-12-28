@@ -6,10 +6,96 @@ final class FonikCampaign
 {
 	public const TIMEZONE = 'Asia/Tehran';
 
+	/** @return array{gateways: array, queues: array} */
+	public static function tenantDestinations(string $domainUuid): array
+	{
+		$db = new database();
+		$params = ['domain_uuid' => $domainUuid];
+		$gatewayRows = $db->select(
+			"select gateway, username from v_gateways where domain_uuid = :domain_uuid and enabled = 'true' order by gateway",
+			$params
+		);
+		$queueRows = $db->select(
+			'select q.queue_extension, q.queue_name, count(distinct a.call_center_agent_uuid) as operators
+			from v_call_center_queues q
+			left join v_call_center_tiers t on t.call_center_queue_uuid = q.call_center_queue_uuid and t.domain_uuid = q.domain_uuid
+			left join v_call_center_agents a on a.call_center_agent_uuid = t.call_center_agent_uuid and a.domain_uuid = q.domain_uuid
+			where q.domain_uuid = :domain_uuid
+			group by q.call_center_queue_uuid, q.queue_extension, q.queue_name order by q.queue_name',
+			$params
+		);
+		$gateways = [];
+		$queues = [];
+		foreach (is_array($gatewayRows) ? $gatewayRows : [] as $row) {
+			$number = self::digits(trim((string) $row['username']));
+			if (preg_match('/^\+?[0-9]+$/D', $number)) {
+				$gateways[$number] = (string) $row['gateway'];
+			}
+		}
+		foreach (is_array($queueRows) ? $queueRows : [] as $row) {
+			$number = (string) $row['queue_extension'];
+			if (preg_match('/^[0-9]+$/D', $number)) {
+				$queues[$number] = ['name' => (string) $row['queue_name'], 'operators' => (int) $row['operators']];
+			}
+		}
+		return ['gateways' => $gateways, 'queues' => $queues];
+	}
+
+	public static function validatePlan(array $form, array $validated, array $destinations): array
+	{
+		$payload = $validated['payload'];
+		$errors = [];
+		$queue = $destinations['queues'][$payload['queue_number']] ?? null;
+		$operators = $queue['operators'] ?? 0;
+		if (!isset($destinations['gateways'][$payload['gateway']]) || $queue === null) {
+			$errors[] = 'درگاه و صف را از فهرست همین دامنه انتخاب کنید.';
+		}
+		elseif ($operators === 0) {
+			$errors[] = 'صف انتخاب‌شده اپراتور ندارد.';
+		}
+		$positive = ['options' => ['min_range' => 1]];
+		$concurrency = filter_var(self::digits((string) ($form['concurrency'] ?? '')), FILTER_VALIDATE_INT, $positive);
+		$maxDuration = filter_var(self::digits((string) ($form['max_duration'] ?? '')), FILTER_VALIDATE_INT, $positive);
+		$responders = filter_var(self::digits((string) ($form['responding_operators'] ?? '')), FILTER_VALIDATE_INT, $positive);
+		if ($operators > 0 && ($responders === false || $responders > $operators)) {
+			$errors[] = 'تعداد اپراتورهای پاسخگو باید بین ۱ و '.$operators.' باشد.';
+		}
+		if ($concurrency === false || $maxDuration === false) {
+			$errors[] = 'تعداد تماس همزمان و حداکثر طول مکالمه باید بزرگ‌تر از صفر باشند.';
+		}
+		$start = new DateTimeImmutable($payload['start_datetime']);
+		$endTime = self::digits((string) ($form['end_time'] ?? ''));
+		if (!preg_match('/^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/D', $endTime) || $endTime.':00' <= $start->format('H:i:s')) {
+			$errors[] = 'ساعت پایان باید بعد از ساعت شروع و در همان روز باشد.';
+		}
+		if ($errors !== []) {
+			return ['errors' => $errors, 'capacity' => 0];
+		}
+		[$hour, $minute] = array_map('intval', explode(':', $endTime));
+		$end = $start->setTime($hour, $minute);
+		$window = $end->getTimestamp() - $start->getTimestamp();
+		$interval = $payload['interval'];
+		$batchSize = min($responders, $concurrency);
+		$capacity = intdiv($window, $interval) * $batchSize;
+		$count = count($payload['numbers']);
+		if ($count > $capacity) {
+			$errors[] = 'حداکثر تعداد شماره‌های مجاز '.$capacity.' است.';
+		}
+		// Fonik dispatches one number per interval. Budget for calls at their estimated maximum length.
+		$lastOffset = ($count - 1) * $interval;
+		if ($maxDuration > $window - $lastOffset) {
+			$errors[] = 'آخرین مکالمه در بازه پاسخگویی جا نمی‌گیرد.';
+		}
+		if (min($count, intdiv($maxDuration - 1, $interval) + 1) > $batchSize) {
+			$errors[] = 'با این فاصله و طول مکالمه، تعداد تماس همزمان از ظرفیت صف بیشتر می‌شود.';
+		}
+		return ['errors' => $errors, 'capacity' => $capacity];
+	}
+
 	public static function validate(array $input, bool $canRecord): array
 	{
 		$input = array_map(static fn ($value): string => is_string($value) ? trim($value) : '', $input);
-		$numbers = preg_split('/[\s,،]+/u', self::digits($input['numbers'] ?? ''), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+		$numbers = preg_split('/[\s,،.]+/u', self::digits($input['numbers'] ?? ''), -1, PREG_SPLIT_NO_EMPTY) ?: [];
 		$start = self::digits($input['start_datetime'] ?? '');
 		if (strlen($start) === 16) {
 			$start .= ':00';
@@ -27,8 +113,8 @@ final class FonikCampaign
 		if ($name === '') {
 			$errors[] = 'نام کمپین را وارد کنید.';
 		}
-		if ($numbers === [] || preg_grep('/^\+?[0-9]+$/D', $numbers, PREG_GREP_INVERT)) {
-			$errors[] = 'شماره‌های مقصد را بررسی کنید.';
+		if ($numbers === [] || preg_grep('/^09[0-9]{9}$/D', $numbers, PREG_GREP_INVERT)) {
+			$errors[] = 'هر شماره مقصد باید ۱۱ رقمی باشد و با ۰۹ شروع شود.';
 		}
 		if (!$date || $date->format('Y-m-d\TH:i:s') !== $start) {
 			$errors[] = 'تاریخ و ساعت شروع معتبر نیست.';

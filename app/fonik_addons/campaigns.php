@@ -57,9 +57,18 @@ $form = [
 	'record_call' => $campaign['record_call'] ?? false,
 ];
 $post = $_SERVER['REQUEST_METHOD'] === 'POST';
+$action = $post ? ($_POST['action'] ?? '') : '';
+$form['concurrency'] = '';
+$form['responding_operators'] = '';
+$form['end_time'] = '';
+$form['max_duration'] = '';
+$destinations = ['gateways' => [], 'queues' => []];
+if ($context['company_exists'] && $error === '' && $editable
+	&& (in_array($mode, ['new', 'edit'], true) || in_array($action, ['preview', 'save'], true))) {
+	$destinations = FonikCampaign::tenantDestinations((string) $_SESSION['domain_uuid']);
+}
 if ($post && $context['company_exists'] && $error === '') {
 	FonikAddonsPage::validatePostToken();
-	$action = $_POST['action'] ?? '';
 	if (($_POST['scope'] ?? '') !== $scope) {
 		$errors[] = 'دامنه فعال تغییر کرده است. صفحه را دوباره باز کنید.';
 	}
@@ -78,12 +87,17 @@ if ($post && $context['company_exists'] && $error === '') {
 		$validated = FonikCampaign::validate($form, $canRecord);
 		$errors = $validated['errors'];
 		if ($errors === []) {
+			$plan = FonikCampaign::validatePlan($form, $validated, $destinations);
+			$errors = $plan['errors'];
+		}
+		if ($errors === []) {
 			$nonce = bin2hex(random_bytes(24));
-			$preview = $validated + ['nonce' => $nonce];
+			$preview = $validated + ['nonce' => $nonce, 'capacity' => $plan['capacity']];
 			$_SESSION['fonik_campaign_preview'] = [
 				'nonce' => $nonce, 'scope' => $scope, 'id' => $id,
-				'payload' => $validated['payload'], 'expires' => time() + 900,
+				'expires' => time() + 900,
 				'updated_at' => $campaign['updated_at'] ?? null,
+				'form' => $form,
 			];
 		}
 	}
@@ -93,25 +107,30 @@ if ($post && $context['company_exists'] && $error === '') {
 		if (is_string($nonce) && isset($pending['nonce']) && hash_equals($pending['nonce'], $nonce)
 			&& $pending['scope'] === $scope && $pending['id'] === $id && $pending['expires'] >= time()
 			&& $pending['updated_at'] === ($campaign['updated_at'] ?? null)
-			&& (!$pending['payload']['record_call'] || $canRecord)) {
+			&& isset($pending['form'])) {
 			unset($_SESSION['fonik_campaign_preview']);
-			$payload = $pending['payload'];
-			if ($id !== null && $payload['gateway'] === ($campaign['gateway_number'] ?? null)) {
-				unset($payload['gateway']);
+			$form = $pending['form'];
+			$validated = FonikCampaign::validate($form, $canRecord);
+			$errors = $validated['errors'];
+			if ($errors === []) {
+				$errors = FonikCampaign::validatePlan($form, $validated, $destinations)['errors'];
 			}
-			if ($id !== null && !$canRecord) {
-				unset($payload['record_call']);
+			if ($errors === []) {
+				$payload = $validated['payload'];
+				if ($id !== null && $payload['gateway'] === ($campaign['gateway_number'] ?? null)) {
+					unset($payload['gateway']);
+				}
+				if ($id !== null && !$canRecord) {
+					unset($payload['record_call']);
+				}
+				$result = $api->saveCampaign($companyId, $companyKey, $payload, $id);
+				if ($result['ok']) {
+					message::add('کمپین ذخیره شد.');
+					$savedId = (int) ($result['data']['id'] ?? $id);
+					FonikAddonsPage::redirect('campaigns.php'.($savedId > 0 ? '?id='.$savedId : ''));
+				}
+				$errors[] = FonikCampaign::error($result['error']);
 			}
-			$result = $api->saveCampaign($companyId, $companyKey, $payload, $id);
-			if ($result['ok']) {
-				message::add('کمپین ذخیره شد.');
-				$savedId = (int) ($result['data']['id'] ?? $id);
-				FonikAddonsPage::redirect('campaigns.php'.($savedId > 0 ? '?id='.$savedId : ''));
-			}
-			$errors[] = FonikCampaign::error($result['error']);
-			$form = $pending['payload'];
-			$form['numbers'] = implode("\n", $form['numbers']);
-			$form['start_datetime'] = FonikCampaign::date($form['start_datetime'], 'Y-m-d\TH:i:s');
 		}
 		else {
 			$errors[] = 'پیش‌نمایش منقضی شده است. دوباره زمان‌بندی را بررسی کنید.';
@@ -162,6 +181,7 @@ FonikAddonsPage::panelStart();
 		<input type="hidden" name="preview" value="<?= escape($preview['nonce']) ?>">
 		<?php FonikAddonsPage::fieldsStart(); ?>
 		<?php FonikAddonsPage::field('تعداد شماره‌ها', (string) count($preview['payload']['numbers'])); ?>
+		<?php FonikAddonsPage::field('حداکثر تعداد شماره‌های مجاز', (string) $preview['capacity']); ?>
 		<?php FonikAddonsPage::field('آخرین ارسال تقریبی', '<bdi>'.escape($preview['last']).'</bdi>'); ?>
 		<?php FonikAddonsPage::fieldsEnd(); ?>
 		</form>
@@ -171,32 +191,47 @@ FonikAddonsPage::panelStart();
 		<input type="hidden" name="scope" value="<?= escape($scope) ?>">
 		<?php
 		FonikAddonsPage::fieldsStart();
+		foreach (['gateway' => ['درگاه', 'gateways'], 'queue_number' => ['صف تماس', 'queues']] as $name => [$label, $key]) {
+			$element = '<select class="formfld" required name="'.$name.'" aria-label="'.$label.'"><option value="">انتخاب کنید</option>';
+			foreach ($destinations[$key] as $number => $option) {
+				$number = (string) $number;
+				$labelText = is_array($option) ? $option['name'] : $option;
+				$operators = is_array($option) ? ' data-operators="'.$option['operators'].'"' : '';
+				$selected = $number === (string) $form[$name] ? ' selected' : '';
+				$element .= '<option value="'.escape($number).'"'.$selected.$operators.'>'.escape($labelText.' ('.$number.')').'</option>';
+			}
+			FonikAddonsPage::field($label, $element.'</select>');
+		}
+		FonikAddonsPage::field('تعداد اپراتورهای صف', '<output id="campaign-operators">—</output>');
 		foreach ([
 			'name' => ['نام کمپین', 'text', 'auto'],
 			'numbers' => ['شماره‌های مقصد', 'textarea', 'ltr'],
 			'start_datetime' => ['زمان شروع (تهران)', 'datetime-local', 'ltr'],
-			'interval' => ['فاصله تماس‌ها (ثانیه)', 'number', 'ltr'],
-			'gateway' => ['شماره درگاه', 'tel', 'ltr'],
-			'queue_number' => ['شماره صف', 'tel', 'ltr'],
+			'end_time' => ['ساعت پایان کار (تهران)', 'time', 'ltr'],
+			'interval' => ['فاصله بین ارسال تماس‌ها (ثانیه)', 'number', 'ltr'],
+			'concurrency' => ['تعداد تماس همزمان', 'number', 'ltr'],
+			'responding_operators' => ['تعداد اپراتور پاسخگو', 'number', 'ltr'],
+			'max_duration' => ['حداکثر طول مکالمه هر اپراتور (ثانیه)', 'number', 'ltr'],
 		] as $name => [$label, $type, $direction]) {
 			$value = escape((string) $form[$name]);
 			$attributes = ' class="formfld" required name="'.$name.'" aria-label="'.$label.'" dir="'.$direction.'"';
 			$element = $type === 'textarea'
 				? '<textarea'.$attributes.' rows="5" spellcheck="false">'.$value.'</textarea>'
-				: '<input'.$attributes.' type="'.($type === 'tel' ? 'text' : $type).'" value="'.$value.'"'.match ($type) {
+				: '<input'.$attributes.' type="'.$type.'" value="'.$value.'"'.match ($type) {
 					'number' => ' min="1" step="1"',
-					'tel' => ' inputmode="tel"',
 					'datetime-local' => ' step="1"',
 					default => '',
 				}.'>';
 			FonikAddonsPage::field($label, $element);
 		}
+		FonikAddonsPage::field('حداکثر تعداد شماره‌های مجاز', '<output id="campaign-capacity">—</output>');
 		if ($canRecord) {
 			FonikAddonsPage::field('ضبط تماس', FonikAddonsPage::checkbox('record_call', $form['record_call']));
 		}
 		FonikAddonsPage::fieldsEnd();
 		?>
 		</form>
+		<script src="<?= escape(PROJECT_PATH) ?>/app/fonik_addons/resources/js/campaign-plan.js" defer></script>
 	<?php elseif ($id !== null): ?>
 		<?php if ($editable): ?>
 			<?= button::create(['type' => 'button', 'label' => 'ویرایش', 'icon' => 'edit', 'link' => $url.'&view=edit']) ?>

@@ -50,6 +50,16 @@
 	border: 1px solid var(--input-border-color, #ccc);
 	border-radius: 999px;
 }
+.campaign-number-tags--readonly {
+	border-bottom: 0;
+	padding: 0;
+}
+.campaign-number-tags--readonly li {
+	background: #f9f9f9;
+	color: #304168;
+	padding: 4px 10px;
+	user-select: all;
+}
 .campaign-number-tags button {
 	width: 24px;
 	height: 24px;

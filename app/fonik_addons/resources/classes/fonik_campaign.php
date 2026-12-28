@@ -116,6 +116,9 @@ final class FonikCampaign
 		if ($numbers === [] || preg_grep('/^09[0-9]{9}$/D', $numbers, PREG_GREP_INVERT)) {
 			$errors[] = 'هر شماره مقصد باید ۱۱ رقمی باشد و با ۰۹ شروع شود.';
 		}
+		elseif (count($numbers) !== count(array_unique($numbers))) {
+			$errors[] = 'شماره‌های مقصد نباید تکراری باشند.';
+		}
 		if (!$date || $date->format('Y-m-d\TH:i:s') !== $start) {
 			$errors[] = 'تاریخ و ساعت شروع معتبر نیست.';
 		}

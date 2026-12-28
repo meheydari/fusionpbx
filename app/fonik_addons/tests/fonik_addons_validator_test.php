@@ -23,6 +23,11 @@ $campaignInput = [
 	'record_call' => 'true',
 ];
 $campaign = FonikCampaign::validate($campaignInput, true);
+assertSameValue(
+	['شماره‌های مقصد نباید تکراری باشند.'],
+	FonikCampaign::validate(array_replace($campaignInput, ['numbers' => '۰۹۱۲۰۰۰۰۰۰۰.09120000000']), true)['errors'],
+	'Destination numbers must be unique after normalizing digits.'
+);
 assertSameValue([], $campaign['errors'], 'A valid campaign must be accepted.');
 assertSameValue(['09120000000', '09120000001', '09120000002'], $campaign['payload']['numbers'], 'Keep number order and leading zeroes.');
 assertSameValue(

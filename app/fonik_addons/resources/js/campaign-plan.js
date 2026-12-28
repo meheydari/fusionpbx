@@ -13,7 +13,10 @@ function setupCampaignNumbers() {
 	const tags = editor.querySelector('.campaign-number-tags');
 	const toolbar = editor.querySelector('.campaign-number-toolbar');
 	const add = editor.querySelector('[data-add-numbers]');
+	const importButton = editor.querySelector('[data-import-numbers]');
+	const fileInput = editor.querySelector('[data-numbers-file]');
 	const error = editor.querySelector('.campaign-number-error');
+	const addedNumbers = new Set();
 	const submitted = document.createElement('input');
 	submitted.type = 'hidden';
 	submitted.name = campaignNumbers.name;
@@ -29,6 +32,7 @@ function setupCampaignNumbers() {
 	}
 
 	function addNumber(number) {
+		addedNumbers.add(number);
 		const tag = document.createElement('li');
 		tag.dataset.number = number;
 		const label = document.createElement('bdi');
@@ -39,6 +43,7 @@ function setupCampaignNumbers() {
 		remove.setAttribute('aria-label', 'حذف شماره ' + label.textContent);
 		remove.addEventListener('click', () => {
 			const next = tag.nextElementSibling || tag.previousElementSibling;
+			addedNumbers.delete(number);
 			tag.remove();
 			syncNumbers();
 			(next?.querySelector('button') || campaignNumbers).focus();
@@ -51,18 +56,22 @@ function setupCampaignNumbers() {
 		const parts = campaignNumbers.value.split(separators);
 		const draft = includeLast ? '' : parts.pop();
 		const rejected = [];
+		let skippedDuplicate = false;
 		for (const part of parts.filter(Boolean)) {
 			const number = part.replace(/[۰-۹٠-٩]/g, (digit) => String(digits.indexOf(digit) % 10));
-			if (/^09[0-9]{9}$/.test(number)) {
+			if (addedNumbers.has(number)) {
+				skippedDuplicate = true;
+			} else if (/^09[0-9]{9}$/.test(number)) {
 				addNumber(number);
 			} else {
 				rejected.push(part);
 			}
 		}
 		campaignNumbers.value = [...rejected, draft].filter(Boolean).join(' ');
-		error.textContent = rejected.length ? 'هر شماره مقصد باید ۱۱ رقمی باشد و با ۰۹ شروع شود.' : '';
+		error.textContent = rejected.length ? 'هر شماره مقصد باید ۱۱ رقمی باشد و با ۰۹ شروع شود.'
+			: skippedDuplicate ? 'شمارهٔ تکراری اضافه نشد.' : '';
 		error.hidden = !error.textContent;
-		campaignNumbers.setAttribute('aria-invalid', String(!error.hidden));
+		campaignNumbers.setAttribute('aria-invalid', String(rejected.length > 0));
 		syncNumbers();
 		return rejected.length === 0;
 	}
@@ -84,7 +93,51 @@ function setupCampaignNumbers() {
 		commitNumbers(true);
 		campaignNumbers.focus();
 	});
+	importButton.addEventListener('click', () => fileInput.click());
+	fileInput.addEventListener('change', async () => {
+		const file = fileInput.files[0];
+		if (!file) return;
+		const request = new FormData(campaignForm);
+		request.set('action', 'import_numbers');
+		request.delete(submitted.name);
+		request.set('numbers_file', file);
+		importButton.disabled = true;
+		try {
+			const response = await fetch(window.location.href, { method: 'POST', body: request });
+			const result = await response.json();
+			if (!response.ok) {
+				error.textContent = result.error || 'خواندن فایل انجام نشد.';
+			} else {
+				let duplicates = result.duplicates;
+				let added = 0;
+				for (const number of result.numbers) {
+					if (addedNumbers.has(number)) {
+						duplicates++;
+					} else {
+						addNumber(number);
+						added++;
+					}
+				}
+				error.textContent = [
+					persianInteger.format(added) + ' شماره اضافه شد.',
+					result.invalid ? persianInteger.format(result.invalid) + ' ورودی نامعتبر.' : '',
+					duplicates ? persianInteger.format(duplicates) + ' شمارهٔ تکراری.' : '',
+				].filter(Boolean).join(' ');
+				syncNumbers();
+			}
+		} catch {
+			error.textContent = 'خواندن فایل انجام نشد.';
+		} finally {
+			error.hidden = false;
+			importButton.disabled = false;
+			fileInput.value = '';
+		}
+	});
 	campaignForm.addEventListener('submit', (event) => {
+		if (importButton.disabled) {
+			event.preventDefault();
+			return;
+		}
 		const valid = commitNumbers(true);
 		if (!valid || !submitted.value) {
 			event.preventDefault();

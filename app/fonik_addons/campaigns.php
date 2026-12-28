@@ -58,6 +58,26 @@ $form = [
 ];
 $post = $_SERVER['REQUEST_METHOD'] === 'POST';
 $action = $post ? ($_POST['action'] ?? '') : '';
+if ($action === 'import_numbers') {
+	header('Content-Type: application/json; charset=utf-8');
+	header('Cache-Control: no-store');
+	if (!$context['company_exists'] || $error !== '' || !$editable || ($_POST['scope'] ?? '') !== $scope) {
+		http_response_code(403);
+		echo json_encode(['error' => 'ورود شماره برای این کمپین مجاز نیست.']);
+		exit;
+	}
+	FonikAddonsPage::validatePostToken();
+	require_once __DIR__.'/resources/classes/fonik_campaign_import.php';
+	try {
+		$file = $_FILES['numbers_file'] ?? [];
+		echo json_encode(FonikCampaignImport::read($file));
+	}
+	catch (RuntimeException $exception) {
+		http_response_code(422);
+		echo json_encode(['error' => $exception->getMessage()]);
+	}
+	exit;
+}
 $form['concurrency'] = '';
 $form['responding_operators'] = '';
 $form['end_time'] = '';
@@ -221,6 +241,8 @@ FonikAddonsPage::panelStart();
 					.'<textarea'.$attributes.' rows="5" inputmode="tel" spellcheck="false">'.$value.'</textarea>'
 					.'<div class="campaign-number-toolbar" hidden>'
 					.'<span>جداکننده: اینتر، فاصله، ویرگول یا نقطه</span>'
+					.'<button type="button" class="btn btn-default" data-import-numbers>ورود فایل اکسل یا TXT</button>'
+					.'<input type="file" accept=".xlsx,.txt" data-numbers-file hidden>'
 					.'<button type="button" class="btn btn-default" data-add-numbers>افزودن شماره‌ها</button></div>'
 					.'<p class="campaign-number-error" role="status" hidden></p></div>'
 				: '<input'.$attributes.' type="'.$type.'" value="'.$value.'"'.match ($type) {
@@ -265,7 +287,15 @@ FonikAddonsPage::panelStart();
 				FonikAddonsPage::field($label, '<bdi>'.escape((string) $value).'</bdi>');
 			}
 		}
-		FonikAddonsPage::field('شماره‌های مقصد', '<textarea class="formfld" aria-label="شماره‌های مقصد" dir="ltr" rows="5" readonly>'.escape($form['numbers']).'</textarea>');
+		$numberList = '—';
+		if ($numbers !== []) {
+			$numberList = '<ul class="campaign-number-tags campaign-number-tags--readonly" aria-label="شماره‌های مقصد">';
+			foreach ($numbers as $number) {
+				$numberList .= '<li><bdi dir="ltr">'.escape((string) $number).'</bdi></li>';
+			}
+			$numberList .= '</ul>';
+		}
+		FonikAddonsPage::field('شماره‌های مقصد', $numberList);
 		FonikAddonsPage::fieldsEnd();
 		if (!empty($campaign['execution_error'])) {
 			FonikAddonsPage::notice(FonikCampaign::error((string) $campaign['execution_error']), 'error');

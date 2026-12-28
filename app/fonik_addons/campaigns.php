@@ -132,13 +132,14 @@ if ($post && $context['company_exists'] && $error === '') {
 		}
 		if ($errors === []) {
 			$nonce = bin2hex(random_bytes(24));
-			$preview = $validated + ['nonce' => $nonce, 'capacity' => $plan['capacity']];
 			$_SESSION['fonik_campaign_preview'] = [
 				'nonce' => $nonce, 'scope' => $scope, 'id' => $id,
 				'expires' => time() + 900,
 				'updated_at' => $campaign['updated_at'] ?? null,
 				'form' => $form,
+				'summary' => $validated + ['nonce' => $nonce, 'capacity' => $plan['capacity']],
 			];
+			FonikAddonsPage::redirect($url.($id === null ? '?' : '&').'view=preview');
 		}
 	}
 	elseif ($action === 'save' && $editable) {
@@ -181,6 +182,18 @@ if ($post && $context['company_exists'] && $error === '') {
 	}
 	else {
 		$errors[] = 'این کمپین دیگر قابل لغو نیست.';
+	}
+}
+
+if (!$post && $mode === 'preview' && $editable && $error === '' && $context['company_exists']) {
+	$pending = $_SESSION['fonik_campaign_preview'] ?? [];
+	if (isset($pending['summary']) && $pending['scope'] === $scope && $pending['id'] === $id
+		&& $pending['expires'] >= time() && $pending['updated_at'] === ($campaign['updated_at'] ?? null)) {
+		$preview = $pending['summary'];
+	}
+	else {
+		message::add('پیش‌نمایش منقضی شده است. دوباره زمان‌بندی را بررسی کنید.', 'negative');
+		FonikAddonsPage::redirect($url.($id === null ? '?view=new' : '&view=edit'));
 	}
 }
 

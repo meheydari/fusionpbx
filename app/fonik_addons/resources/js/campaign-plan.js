@@ -2,6 +2,7 @@ const campaignForm = document.getElementById('fonik-campaign-form');
 const campaignFields = campaignForm.elements;
 const campaignQueue = campaignFields.namedItem('queue_number');
 const campaignResponders = campaignFields.namedItem('responding_operators');
+const campaignRespondersError = document.getElementById('campaign-responders-error');
 const campaignEnd = campaignFields.namedItem('end_time');
 const campaignNumbers = campaignFields.namedItem('numbers');
 const persianInteger = new Intl.NumberFormat('fa-IR');
@@ -157,24 +158,37 @@ function updateCampaignCapacity() {
 	const responders = campaignResponders.valueAsNumber;
 	const concurrency = campaignFields.namedItem('concurrency').valueAsNumber;
 	const interval = campaignFields.namedItem('interval').valueAsNumber;
+	const maxDuration = campaignFields.namedItem('max_duration').valueAsNumber;
 	const startTime = campaignFields.namedItem('start_datetime').value.split('T')[1];
 	const seconds = (value) => value.split(':').reduce((total, part) => total * 60 + Number(part), 0);
 	const windowSeconds = startTime && campaignEnd.value
 		? seconds(campaignEnd.value + ':00') - seconds(startTime.length === 5 ? startTime + ':00' : startTime)
 		: NaN;
 	document.getElementById('campaign-operators').textContent = campaignQueue.value ? persianInteger.format(operators) : '—';
-	campaignResponders.max = operators || '';
+	campaignResponders.max = campaignQueue.value ? operators : '';
+	const tooManyResponders = Boolean(campaignQueue.value) && responders > operators;
+	const respondersError = tooManyResponders
+		? 'تعداد اپراتورهای پاسخگو نمی‌تواند بیشتر از ' + persianInteger.format(operators) + ' باشد.'
+		: '';
+	campaignResponders.setCustomValidity(respondersError);
+	campaignResponders.setAttribute('aria-invalid', String(tooManyResponders));
+	campaignRespondersError.textContent = respondersError;
+	campaignRespondersError.hidden = !respondersError;
 	campaignEnd.setCustomValidity(windowSeconds <= 0 ? 'ساعت پایان باید بعد از ساعت شروع و در همان روز باشد.' : '');
-	const capacity = windowSeconds > 0 && interval > 0 && responders > 0 && responders <= operators && concurrency > 0
-		? Math.floor(windowSeconds / interval) * Math.min(responders, concurrency)
+	const capacity = windowSeconds > 0 && interval > 0 && maxDuration > 0 && operators > 0 && concurrency > 0
+		? Math.floor(windowSeconds / (interval + maxDuration)) * Math.min(operators, concurrency)
 		: NaN;
 	document.getElementById('campaign-capacity').textContent = Number.isFinite(capacity) ? persianInteger.format(capacity) : '—';
 }
 
-campaignQueue.addEventListener('change', () => {
-	campaignResponders.value = campaignQueue.selectedOptions[0]?.dataset.operators || '';
+function updateCampaignQueue() {
+	if (!campaignResponders.value) {
+		const operators = Number(campaignQueue.selectedOptions[0]?.dataset.operators ?? 0);
+		campaignResponders.value = operators || '';
+	}
 	updateCampaignCapacity();
-});
+}
+campaignQueue.addEventListener('change', updateCampaignQueue);
 campaignForm.addEventListener('input', updateCampaignCapacity);
 setupCampaignNumbers();
-updateCampaignCapacity();
+updateCampaignQueue();

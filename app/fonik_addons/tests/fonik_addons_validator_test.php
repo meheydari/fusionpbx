@@ -39,23 +39,27 @@ foreach (['+989120000000', '02100000000', '0912000000', '091200000000', '0912000
 	assertSameValue([], FonikCampaign::validate(array_replace($campaignInput, ['numbers' => $invalidNumbers]), true)['payload'], 'Reject the entire list when a destination is invalid.');
 }
 assertSameValue('2027-01-15T10:00:15+03:30', $campaign['payload']['start_datetime'], 'Preserve seconds and send the Tehran offset.');
-assertSameValue('2027/01/15 10:06:15', $campaign['last'], 'Estimate the last dispatch from the gaps between calls.');
 assertSameValue(1, count(FonikCampaign::validate($campaignInput, false)['errors']), 'Reject recording when the company lacks permission.');
 assertSameValue(1, count(FonikCampaign::validate(array_replace($campaignInput, ['interval' => '0']), true)['errors']), 'Reject a zero interval.');
 assertSameValue(1, count(FonikCampaign::validate(array_replace($campaignInput, ['start_datetime' => '2027-02-30T10:00']), true)['errors']), 'Reject an invalid calendar date.');
 
 $destinations = ['gateways' => ['02100000000' => 'Trunk'], 'queues' => [800 => ['name' => 'Support', 'operators' => 3]]];
 $planInput = ['end_time' => '10:10', 'concurrency' => '4', 'responding_operators' => '2', 'max_duration' => '220'];
-assertSameValue(['errors' => [], 'capacity' => 6], FonikCampaign::validatePlan($planInput, $campaign, $destinations), 'Only whole intervals count and the smaller side limits each batch.');
+$plan = FonikCampaign::validatePlan($planInput, $campaign, $destinations);
+assertSameValue([], $plan['errors'], 'A valid schedule should reach the API.');
+assertSameValue(3, $plan['capacity'], 'Count whole effective intervals and use the queue count as the agent limit.');
+assertSameValue(4, $plan['payload']['concurrency'], 'Send the requested concurrency as an integer.');
+assertSameValue('2027-01-15T10:10:00+03:30', $plan['payload']['end_datetime'], 'Send the same-day end time with the Tehran offset.');
+assertSameValue('2027-01-15T10:00:15+03:30', $plan['last'], 'All destinations in the first batch have the same dispatch time.');
 assertSameValue(1, count(FonikCampaign::validatePlan(array_replace($planInput, ['end_time' => '09:59']), $campaign, $destinations)['errors']), 'Reject an end time that would fall on the following day.');
 assertSameValue(1, count(FonikCampaign::validatePlan(array_replace($planInput, ['responding_operators' => '4']), $campaign, $destinations)['errors']), 'Reject more responding operators than assigned operators.');
 assertSameValue(1, count(FonikCampaign::validatePlan($planInput, $campaign, array_replace($destinations, ['gateways' => []]))['errors']), 'Reject a gateway outside the tenant choices.');
-assertSameValue(1, count(FonikCampaign::validatePlan(array_replace($planInput, ['max_duration' => '300']), $campaign, $destinations)['errors']), 'Reject a final call that would end outside the window.');
-$overCapacityInput = array_replace($planInput, ['concurrency' => '1']);
-$overCapacityCampaign = $campaign;
-$overCapacityCampaign['payload']['numbers'][] = '09120000003';
-assertSameValue(3, FonikCampaign::validatePlan($overCapacityInput, $overCapacityCampaign, $destinations)['capacity'], 'Concurrency can limit the capacity below the number of operators.');
-assertSameValue(true, in_array('حداکثر تعداد شماره‌های مجاز 3 است.', FonikCampaign::validatePlan($overCapacityInput, $overCapacityCampaign, $destinations)['errors'], true), 'Reject campaigns that exceed the calculated limit.');
+assertSameValue(0, FonikCampaign::validatePlan(array_replace($planInput, ['max_duration' => '420']), $campaign, $destinations)['capacity'], 'A partial effective interval does not fit a batch.');
+assertSameValue(['حداکثر تعداد شماره‌های مجاز 1 است.'], FonikCampaign::validatePlan(array_replace($planInput, ['concurrency' => '1']), $campaign, $destinations)['errors'], 'Reject a list over capacity when requested concurrency is the smaller limit.');
+$exampleCampaign = FonikCampaign::validate(array_replace($campaignInput, ['start_datetime' => '2027-01-15T08:00', 'interval' => '120']), true);
+$exampleDestinations = array_replace($destinations, ['queues' => [800 => ['name' => 'Support', 'operators' => 10]]]);
+$examplePlan = array_replace($planInput, ['end_time' => '17:00', 'concurrency' => '5', 'responding_operators' => '4', 'max_duration' => '180']);
+assertSameValue(540, FonikCampaign::validatePlan($examplePlan, $exampleCampaign, $exampleDestinations)['capacity'], 'The provided 10-agent, 5-concurrent example allows exactly 540 destinations.');
 
 if (!function_exists('if_group')) {
 	function if_group(string $group): bool

@@ -98,9 +98,9 @@ if ($action === 'import_numbers') {
 	}
 	exit;
 }
-$form['concurrency'] = '';
+$form['concurrency'] = $campaign['concurrency'] ?? '';
 $form['responding_operators'] = '';
-$form['end_time'] = '';
+$form['end_time'] = FonikCampaign::date((string) ($campaign['end_datetime'] ?? ''), 'H:i');
 $form['max_duration'] = '';
 $destinations = ['gateways' => [], 'queues' => []];
 if ($context['company_exists'] && $error === '' && $editable
@@ -137,7 +137,7 @@ if ($post && $context['company_exists'] && $error === '') {
 				'expires' => time() + 900,
 				'updated_at' => $campaign['updated_at'] ?? null,
 				'form' => $form,
-				'summary' => $validated + ['nonce' => $nonce, 'capacity' => $plan['capacity']],
+				'summary' => $plan + ['nonce' => $nonce],
 			];
 			FonikAddonsPage::redirect($url.($id === null ? '?' : '&').'view=preview');
 		}
@@ -154,10 +154,11 @@ if ($post && $context['company_exists'] && $error === '') {
 			$validated = FonikCampaign::validate($form, $canRecord);
 			$errors = $validated['errors'];
 			if ($errors === []) {
-				$errors = FonikCampaign::validatePlan($form, $validated, $destinations)['errors'];
+				$plan = FonikCampaign::validatePlan($form, $validated, $destinations);
+				$errors = $plan['errors'];
 			}
 			if ($errors === []) {
-				$payload = $validated['payload'];
+				$payload = $plan['payload'];
 				if ($id !== null && $payload['gateway'] === ($campaign['gateway_number'] ?? null)) {
 					unset($payload['gateway']);
 				}
@@ -187,7 +188,7 @@ if ($post && $context['company_exists'] && $error === '') {
 
 if (!$post && $mode === 'preview' && $editable && $error === '' && $context['company_exists']) {
 	$pending = $_SESSION['fonik_campaign_preview'] ?? [];
-	if (isset($pending['summary']) && $pending['scope'] === $scope && $pending['id'] === $id
+	if (isset($pending['summary']['payload']['concurrency']) && $pending['scope'] === $scope && $pending['id'] === $id
 		&& $pending['expires'] >= time() && $pending['updated_at'] === ($campaign['updated_at'] ?? null)) {
 		$preview = $pending['summary'];
 	}
@@ -244,6 +245,7 @@ FonikAddonsPage::panelStart();
 		<input type="hidden" name="scope" value="<?= escape($scope) ?>">
 		<?php
 		FonikAddonsPage::fieldsStart();
+		FonikAddonsPage::field('نام کمپین', '<input class="formfld" required name="name" aria-label="نام کمپین" dir="auto" value="'.escape((string) $form['name']).'">');
 		foreach (['gateway' => ['ترانک نکسفون', 'gateways'], 'queue_number' => ['صف تماس', 'queues']] as $name => [$label, $key]) {
 			$element = '<select class="formfld" required name="'.$name.'" aria-label="'.$label.'"><option value="">انتخاب کنید</option>';
 			foreach ($destinations[$key] as $number => $option) {
@@ -257,17 +259,19 @@ FonikAddonsPage::panelStart();
 		}
 		FonikAddonsPage::field('تعداد اپراتورهای صف', '<output id="campaign-operators">—</output>');
 		foreach ([
-			'name' => ['نام کمپین', 'text', 'auto'],
 			'numbers' => ['شماره‌های مقصد', 'textarea', 'ltr'],
 			'start_datetime' => ['زمان شروع (تهران)', 'datetime-local', 'ltr'],
 			'end_time' => ['ساعت پایان کار (تهران)', 'time', 'ltr'],
-			'interval' => ['فاصله بین ارسال تماس‌ها (ثانیه)', 'number', 'ltr'],
+			'interval' => ['فاصله بین دسته‌های تماس (ثانیه)', 'number', 'ltr'],
 			'concurrency' => ['تعداد تماس همزمان', 'number', 'ltr'],
 			'responding_operators' => ['تعداد اپراتور پاسخگو', 'number', 'ltr'],
 			'max_duration' => ['حداکثر طول مکالمه هر اپراتور (ثانیه)', 'number', 'ltr'],
 		] as $name => [$label, $type, $direction]) {
 			$value = escape((string) $form[$name]);
 			$attributes = ' class="formfld" required name="'.$name.'" aria-label="'.$label.'" dir="'.$direction.'"';
+			if ($name === 'responding_operators') {
+				$attributes .= ' aria-describedby="campaign-responders-error"';
+			}
 			$element = $type === 'textarea'
 				? '<div class="campaign-number-editor">'
 					.'<ul class="campaign-number-tags" aria-label="شماره‌های افزوده‌شده" hidden></ul>'
@@ -283,6 +287,9 @@ FonikAddonsPage::panelStart();
 					'datetime-local' => ' step="1"',
 					default => '',
 				}.'>';
+			if ($name === 'responding_operators') {
+				$element .= '<p id="campaign-responders-error" class="campaign-field-error" role="status" hidden></p>';
+			}
 			FonikAddonsPage::field($label, $element);
 		}
 		FonikAddonsPage::field('حداکثر تعداد شماره‌های مجاز', '<output id="campaign-capacity">—</output>');

@@ -73,23 +73,25 @@ final class FonikCampaign
 		}
 		[$hour, $minute] = array_map('intval', explode(':', $endTime));
 		$end = $start->setTime($hour, $minute);
-		$window = $end->getTimestamp() - $start->getTimestamp();
+		$window = $hour * 3600 + $minute * 60
+			- ((int) $start->format('H') * 3600 + (int) $start->format('i') * 60 + (int) $start->format('s'));
 		$interval = $payload['interval'];
-		$batchSize = min($responders, $concurrency);
-		$capacity = intdiv($window, $interval) * $batchSize;
+		$batchSize = min($operators, $concurrency);
+		$batchCount = $interval > $window - $maxDuration ? 0 : intdiv($window, $interval + $maxDuration);
+		$capacity = $batchCount * $batchSize;
 		$count = count($payload['numbers']);
 		if ($count > $capacity) {
 			$errors[] = 'حداکثر تعداد شماره‌های مجاز '.$capacity.' است.';
+			return ['errors' => $errors, 'capacity' => $capacity];
 		}
-		// Fonik dispatches one number per interval. Budget for calls at their estimated maximum length.
-		$lastOffset = ($count - 1) * $interval;
-		if ($maxDuration > $window - $lastOffset) {
-			$errors[] = 'آخرین مکالمه در بازه پاسخگویی جا نمی‌گیرد.';
-		}
-		if (min($count, intdiv($maxDuration - 1, $interval) + 1) > $batchSize) {
-			$errors[] = 'با این فاصله و طول مکالمه، تعداد تماس همزمان از ظرفیت صف بیشتر می‌شود.';
-		}
-		return ['errors' => $errors, 'capacity' => $capacity];
+		$payload['concurrency'] = $concurrency;
+		$payload['end_datetime'] = $end->format(DATE_ATOM);
+		// The API starts a batch every interval. Maximum duration is used for capacity planning.
+		$lastOffset = intdiv($count - 1, $concurrency) * $interval;
+		return [
+			'errors' => [], 'capacity' => $capacity, 'payload' => $payload,
+			'last' => $start->setTimestamp($start->getTimestamp() + $lastOffset)->format(DATE_ATOM),
+		];
 	}
 
 	public static function validate(array $input, bool $canRecord): array
@@ -132,12 +134,7 @@ final class FonikCampaign
 			$errors[] = 'ضبط تماس برای این شرکت مجاز نیست.';
 		}
 		if ($errors !== []) {
-			return ['errors' => $errors, 'payload' => [], 'last' => ''];
-		}
-		$gaps = count($numbers) - 1;
-		$limit = new DateTimeImmutable('9999-12-31 23:59:59', new DateTimeZone(self::TIMEZONE));
-		if ($gaps > 0 && $interval > intdiv($limit->getTimestamp() - $date->getTimestamp(), $gaps)) {
-			return ['errors' => ['زمان تقریبی آخرین تماس خارج از محدوده است.'], 'payload' => [], 'last' => ''];
+			return ['errors' => $errors, 'payload' => []];
 		}
 
 		return [
@@ -146,7 +143,6 @@ final class FonikCampaign
 				'name' => $name, 'numbers' => $numbers, 'start_datetime' => $date->format(DATE_ATOM),
 				'interval' => $interval, 'gateway' => $gateway, 'queue_number' => $queue, 'record_call' => $record,
 			],
-			'last' => $date->setTimestamp($date->getTimestamp() + $gaps * $interval)->format('Y/m/d H:i:s'),
 		];
 	}
 

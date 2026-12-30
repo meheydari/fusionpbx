@@ -266,6 +266,7 @@
 	$sql .= "c.destination_number, \n";
 	$sql .= "c.leg, \n";
 	$sql .= "c.cc_side, \n";
+	$sql .= "c.json->'variables'->>'survey_result' AS survey_result, \n";
 	//$sql .= "(c.xml is not null or c.json is not null) as raw_data_exists, \n";
 	//$sql .= "c.json, \n";
 	if (isset($_SESSION['cdr']['field']) && is_array($_SESSION['cdr']['field'])) {

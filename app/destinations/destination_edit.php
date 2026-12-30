@@ -128,7 +128,10 @@
 				foreach($destination_conditions as $row) {
 					if (isset($row['condition_expression']) && !empty($row['condition_expression'])) {
 						if ($row['condition_field'] == 'caller_id_number') {
-							$row['condition_expression'] = preg_replace('#[^\+0-9\*]#', '', $row['condition_expression']);
+							//$row['condition_expression'] = preg_replace('#[^\+0-9\*]#', '', $row['condition_expression']);
+							// Allow regular expressions for caller ID either a plain number
+							$row['condition_expression'] = trim($row['condition_expression']);
+
 							$action_array = explode(":", $row['condition_action'], 2);
 							$conditions[$i]['condition_field'] = $row['condition_field'];
 							$conditions[$i]['condition_expression'] = $row['condition_expression'];

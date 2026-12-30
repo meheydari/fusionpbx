@@ -571,6 +571,9 @@
 		echo "<th class='center'>".$text['label-recording']."</th>\n";
 		$col_count++;
 	}
+	//echo "<th class='center'>Survey Result</th>\n";
+	echo "<th class='center'>امتیاز</th>\n";
+        $col_count++;
 	if (permission_exists('xml_cdr_custom_fields')) {
 		if (isset($_SESSION['cdr']['field']) && is_array($_SESSION['cdr']['field']) && @sizeof($_SESSION['cdr']['field'])) {
 			foreach ($_SESSION['cdr']['field'] as $field) {
@@ -787,6 +790,8 @@
 							$content .= "	<td>&nbsp;</td>\n";
 						}
 					}
+				//survey result
+                                        $content .= "   <td class='middle center'>".escape($row['survey_result'] ?? '')."</td>\n";
 				//custom cdr fields
 					if (permission_exists('xml_cdr_custom_fields')) {
 						if (!empty($_SESSION['cdr']['field']) && is_array($_SESSION['cdr']['field'])) {

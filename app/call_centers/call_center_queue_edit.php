@@ -363,7 +363,7 @@
 				$dialplan_xml .= "		<action application=\"set\" data=\"queue_extension=".xml::sanitize($queue_extension)."\"/>\n";
 			}
 			$dialplan_xml .= "		<action application=\"set\" data=\"cc_export_vars=\${cc_export_vars},".$export_variables."\"/>\n";
-			$dialplan_xml .= "		<action application=\"set\" data=\"hangup_after_bridge=true\"/>\n";
+			//$dialplan_xml .= "		<action application=\"set\" data=\"hangup_after_bridge=true\"/>\n";
 			if (!empty($queue_time_base_score_sec)) {
 				$dialplan_xml .= "		<action application=\"set\" data=\"cc_base_score=".xml::sanitize($queue_time_base_score_sec)."\"/>\n";
 			}
@@ -386,10 +386,20 @@
 				$dialplan_xml .= "		<action application=\"set\" data=\"cc_exit_keys=".xml::sanitize($queue_cc_exit_keys)."\"/>\n";
 			}
 			if (!empty($queue_announce_position) && $queue_announce_position == "true") {
+                               if (!isset($queue_announce_frequency) || !is_numeric($queue_announce_frequency) || $queue_announce_frequency <= 0) {
+                                   $queue_announce_frequency = 30;
+                                }
 				$announce_frequency = $queue_announce_frequency * 1000;
 				$dialplan_xml .= "        <action application=\"set\" data=\"result=\${luarun(callcenter-announce-position.lua \${uuid} ".xml::sanitize($queue_extension)."@".$_SESSION['domain_name']." $announce_frequency)}\"/>\n";
 			}
+                       // set survey
+                        $dialplan_xml .= "              <action application=\"set\" data=\"survey=\${db(select/survey_domain/\${domain_name})}\" inline=\"true\"/>\n";
+                        // Enable hangup_after_bridge=false only when survey is enabled
+                        $dialplan_xml .= "              <action application=\"set\" data=\"hangup_after_bridge=\${cond('\${survey}' == 'true' ? 'false' : 'true')}\" inline=\"true\"/>\n";
+			// Execute the queue
 			$dialplan_xml .= "		<action application=\"callcenter\" data=\"".xml::sanitize($queue_extension)."@".$_SESSION["domain_name"]."\"/>\n";
+                        // Execute post-call survey only when survey is enabled
+                        $dialplan_xml .= "              <action application=\"execute_extension\" data=\"\${cond('\${survey}' == 'true' ? 'queue_survey XML global' : '')}\"/>\n";
 			if ($destination->valid($queue_timeout_app.':'.$queue_timeout_data)) {
 				$dialplan_xml .= "		<action application=\"".xml::sanitize($queue_timeout_app)."\" data=\"".xml::sanitize($queue_timeout_data)."\"/>\n";
 			}

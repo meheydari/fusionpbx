@@ -245,7 +245,7 @@ FonikAddonsPage::panelStart();
 		<input type="hidden" name="scope" value="<?= escape($scope) ?>">
 		<?php
 		FonikAddonsPage::fieldsStart();
-		FonikAddonsPage::field('نام کمپین', '<input class="formfld" required name="name" aria-label="نام کمپین" dir="auto" value="'.escape((string) $form['name']).'">');
+		FonikAddonsPage::field('نام کمپین', '<input type="text" class="formfld" required name="name" aria-label="نام کمپین" dir="auto" value="'.escape((string) $form['name']).'">');
 		foreach (['gateway' => ['ترانک نکسفون', 'gateways'], 'queue_number' => ['صف تماس', 'queues']] as $name => [$label, $key]) {
 			$element = '<select class="formfld" required name="'.$name.'" aria-label="'.$label.'"><option value="">انتخاب کنید</option>';
 			foreach ($destinations[$key] as $number => $option) {

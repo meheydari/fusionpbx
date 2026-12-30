@@ -44,6 +44,23 @@ if ($context['company_exists'] && $error === '') {
 	}
 }
 
+$unsuccessfulNumbers = FonikCampaign::reportNumbers($campaign['unsuccessful_number'] ?? null);
+if ($mode === 'download-unsuccessful' && $_SERVER['REQUEST_METHOD'] === 'GET') {
+	if ($id === null || !$context['company_exists'] || $error !== '') {
+		http_response_code(404);
+		exit;
+	}
+	if ($unsuccessfulNumbers === []) {
+		http_response_code(204);
+		exit;
+	}
+	header('Content-Type: text/plain; charset=utf-8');
+	header('Content-Disposition: attachment; filename="campaign-'.$id.'-unsuccessful.txt"');
+	header('Cache-Control: no-store');
+	echo implode("\r\n", $unsuccessfulNumbers)."\r\n";
+	exit;
+}
+
 $status = (string) ($campaign['status'] ?? '');
 $statusBadge = static function (string $status): string {
 	$tone = match ($status) {
@@ -215,6 +232,13 @@ if ($error === '' && $context['company_exists']) {
 	}
 	elseif ($id === null) {
 		$actions[] = ['label' => 'افزودن', 'id' => 'btn_add', 'link' => 'campaigns.php?view=new'];
+	}
+	elseif ($mode !== 'cancel' && $unsuccessfulNumbers !== []) {
+		$actions[] = [
+			'label' => 'دانلود شماره‌های ناموفق',
+			'icon' => 'download',
+			'link' => $url.'&view=download-unsuccessful',
+		];
 	}
 }
 $document['title'] = $title;

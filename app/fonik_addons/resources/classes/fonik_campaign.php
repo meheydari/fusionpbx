@@ -146,6 +146,20 @@ final class FonikCampaign
 		];
 	}
 
+	public static function reportNumbers(mixed $value): array
+	{
+		$numbers = [];
+		foreach (is_array($value) ? $value : [] as $entry) {
+			if (is_string($entry)) {
+				$number = self::digits(trim($entry));
+				if (preg_match('/^\+?[0-9]+$/D', $number)) {
+					$numbers[$number] = $number;
+				}
+			}
+		}
+		return array_values($numbers);
+	}
+
 	public static function digits(string $value): string
 	{
 		return strtr($value, array_combine(

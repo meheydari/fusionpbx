@@ -51,11 +51,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 			try {
 				$selectedPermissions = is_array($_POST['permissions'] ?? null) ? $_POST['permissions'] : [];
 				$enabled = ($selectedPermissions['fonik_campaign_manage'] ?? null) === 'true';
-				$payload = ['enabled' => $enabled, 'has_record' => $enabled];
+				$campaignRecording = $enabled && ($selectedPermissions[FonikTenantPermissions::CAMPAIGN_RECORD] ?? null) === 'true';
+				$payload = ['enabled' => $enabled, 'has_record' => $campaignRecording];
 				$campaignSaved = $campaignService['error'] === '';
 				if ($campaignSaved && ($campaignService['exists'] || $enabled)
 					&& (($campaignService['data']['enabled'] ?? null) !== $enabled
-						|| ($campaignService['data']['has_record'] ?? null) !== $enabled)) {
+						|| ($campaignService['data']['has_record'] ?? null) !== $campaignRecording)) {
 					$campaignResult = $context['api']->saveService(
 						(int) $result['data']['id'], 'campaign-call-service', $payload, $campaignService['exists']
 					);
@@ -70,11 +71,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 				}
 				FonikTenantPermissions::save($domainUuid, $selectedPermissions);
 				FonikTenantPermissions::setFeatureEnabled($domainUuid, true);
-				if ($campaignSaved) {
+				$recordingSynced = true;
+				if ($context['company_exists']) {
+					foreach ([
+						FonikTenantPermissions::CLICK_TO_CALL_RECORD => 'click-to-call-service',
+						FonikTenantPermissions::SECURE_CALL_RECORD => 'private-call-service',
+					] as $permission => $serviceName) {
+						if (($selectedPermissions[$permission] ?? null) !== 'true'
+							&& !FonikAddonsPage::disableServiceRecording($context['api'], (int) $result['data']['id'], $serviceName)) {
+							$recordingSynced = false;
+						}
+					}
+				}
+				if ($campaignSaved && $recordingSynced) {
 					message::add('تنظیمات با موفقیت ذخیره شد.');
 				}
-				else {
+				if (!$campaignSaved) {
 					message::add('سایر دسترسی‌ها ذخیره شدند. تنظیم کمپین تماس در فونیک انجام نشد.', 'negative');
+				}
+				if (!$recordingSynced) {
+					message::add('دسترسی‌ها ذخیره شدند، اما خاموش کردن ضبط تماس در فونیک کامل نشد. دوباره ذخیره کنید.', 'negative');
 				}
 				FonikAddonsPage::redirect('company.php');
 			}

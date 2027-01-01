@@ -20,6 +20,8 @@ The parent menu is `افزونه‌ها`. It and its service submenus remain vis
 
 Service permissions are deliberately not granted to the global `admin` group. A superadmin grants them to the active tenant from `تنظیمات شرکت`; `sql/postgresql/tenant_permissions.sql` remains available for deployment automation. Sign out and back in as the tenant admin after changing permissions.
 
+Click to Call, Secure Call, and Call Campaigns have separate recording grants in Company Settings. Only tenants with the corresponding grant can choose to record. The campaign grant enables recording capability in Fonik, and the tenant chooses whether to record each campaign.
+
 ## Installation
 
 1. Run `sql/postgresql/install.sql`. It is transactional, idempotent, and scoped to Fonik rows. Do not run FusionPBX App Defaults, Menu Defaults, or Permission Defaults.

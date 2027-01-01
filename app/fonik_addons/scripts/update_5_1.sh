@@ -311,7 +311,7 @@ SELECT COUNT(DISTINCT uuid) FROM v_menu_items WHERE uuid IN (
 SQL
 )"
 mapfile -t VERIFY_COUNTS <<<"$VERIFY_OUTPUT"
-[[ "${VERIFY_COUNTS[0]:-}" == "10" ]] || fail "Expected 10 Fonik permissions; found ${VERIFY_COUNTS[0]:-unknown}."
+[[ "${VERIFY_COUNTS[0]:-}" == "13" ]] || fail "Expected 13 Fonik permissions; found ${VERIFY_COUNTS[0]:-unknown}."
 [[ "${VERIFY_COUNTS[1]:-}" == "13" ]] || fail "Expected 13 Fonik default settings; found ${VERIFY_COUNTS[1]:-unknown}."
 [[ "${VERIFY_COUNTS[2]:-}" == "9" ]] || fail "Expected 9 Fonik menu items; found ${VERIFY_COUNTS[2]:-unknown}."
 
@@ -339,7 +339,7 @@ printf 'آپدیت با موفقیت انجام شد.\n'
 printf 'Start commit: %s\n' "$START_COMMIT"
 printf 'Final commit: %s\n' "$(git rev-parse HEAD)"
 printf 'Backup: %s\n' "$BACKUP_DIR"
-printf 'Permissions: 10 | Default settings: 13 | Menu items: 9\n'
+printf 'Permissions: 13 | Default settings: 13 | Menu items: 9\n'
 printf 'Default tenant state: disabled\n'
 printf 'اکنون از FusionPBX خارج و دوباره وارد شوید.\n'
 printf 'برای tenant موردنظر، شرکت و دسترسی سرویس‌ها را از صفحه تنظیمات شرکت ثبت کنید.\n'

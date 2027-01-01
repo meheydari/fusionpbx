@@ -23,7 +23,8 @@ $canRecord = false;
 
 if ($context['company_exists'] && $error === '') {
 	$service = FonikAddonsPage::loadService($api, $companyId, 'campaign-call-service');
-	$canRecord = ($service['data']['has_record'] ?? false) === true;
+	$canRecord = ($service['data']['has_record'] ?? false) === true
+		&& FonikAddonsPage::canRecord(FonikTenantPermissions::CAMPAIGN_RECORD);
 	if ($service['error'] !== '') {
 		$error = 'دریافت وضعیت سرویس کمپین انجام نشد.';
 	}
@@ -178,9 +179,6 @@ if ($post && $context['company_exists'] && $error === '') {
 				$payload = $plan['payload'];
 				if ($id !== null && $payload['gateway'] === ($campaign['gateway_number'] ?? null)) {
 					unset($payload['gateway']);
-				}
-				if ($id !== null && !$canRecord) {
-					unset($payload['record_call']);
 				}
 				$result = $api->saveCampaign($companyId, $companyKey, $payload, $id);
 				if ($result['ok']) {
@@ -341,7 +339,7 @@ FonikAddonsPage::panelStart();
 			'فاصله تماس‌ها (ثانیه)' => $form['interval'],
 			'ترانک نکسفون' => $form['gateway'],
 			'شماره صف' => $form['queue_number'],
-			'ضبط تماس' => $form['record_call'] ? 'فعال' : 'غیرفعال',
+			'ضبط تماس' => $canRecord ? ($form['record_call'] ? 'فعال' : 'غیرفعال') : '',
 		] as $label => $value) {
 			if ($value !== '') {
 				FonikAddonsPage::field($label, $label === 'وضعیت' ? $statusBadge($status) : '<bdi>'.escape((string) $value).'</bdi>');

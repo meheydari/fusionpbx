@@ -68,7 +68,10 @@ WHERE domain_uuid IS NULL
 		'fonik_gateway_sync',
 		'fonik_recording_notify_manage',
 		'fonik_secure_call_manage',
-		'fonik_campaign_manage'
+		'fonik_campaign_manage',
+		'fonik_click_to_call_record',
+		'fonik_secure_call_record',
+		'fonik_campaign_record'
 	);
 
 WITH permission_rows(permission_name, permission_description) AS (
@@ -82,7 +85,10 @@ WITH permission_rows(permission_name, permission_description) AS (
 		('fonik_gateway_sync', 'Synchronize gateways for the active tenant'),
 		('fonik_recording_notify_manage', 'Manage recording notifications for the active tenant'),
 		('fonik_secure_call_manage', 'Manage Secure Call for the active tenant'),
-		('fonik_campaign_manage', 'Manage Call Campaigns for the active tenant')
+		('fonik_campaign_manage', 'Manage Call Campaigns for the active tenant'),
+		('fonik_click_to_call_record', 'Allow recording for Click to Call'),
+		('fonik_secure_call_record', 'Allow recording for Secure Call'),
+		('fonik_campaign_record', 'Allow recording for Call Campaigns')
 )
 INSERT INTO v_permissions (
 	permission_uuid,

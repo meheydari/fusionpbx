@@ -151,4 +151,11 @@
 		$apps[$x]['permissions'][$y]['name'] = "fonik_campaign_manage";
 		$apps[$x]['permissions'][$y]['menu']['uuid'] = "c39ae718-ab18-4656-9492-79b145acd26c";
 
+		$y++;
+		$apps[$x]['permissions'][$y]['name'] = "fonik_click_to_call_record";
+		$y++;
+		$apps[$x]['permissions'][$y]['name'] = "fonik_secure_call_record";
+		$y++;
+		$apps[$x]['permissions'][$y]['name'] = "fonik_campaign_record";
+
 ?>

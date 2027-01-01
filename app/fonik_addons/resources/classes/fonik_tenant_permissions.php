@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 final class FonikTenantPermissions
 {
+	public const CLICK_TO_CALL_RECORD = 'fonik_click_to_call_record';
+	public const SECURE_CALL_RECORD = 'fonik_secure_call_record';
+	public const CAMPAIGN_RECORD = 'fonik_campaign_record';
+
 	/** @return array<string, string> */
 	public static function definitions(): array
 	{
@@ -17,6 +21,9 @@ final class FonikTenantPermissions
 			'fonik_recording_notify_manage' => 'اعلان رکورد تماس',
 			'fonik_secure_call_manage' => 'تماس امن',
 			'fonik_campaign_manage' => 'کمپین تماس',
+			self::CLICK_TO_CALL_RECORD => 'اجازه ضبط کلیک برای تماس',
+			self::SECURE_CALL_RECORD => 'اجازه ضبط تماس امن',
+			self::CAMPAIGN_RECORD => 'اجازه ضبط کمپین تماس',
 		];
 	}
 
@@ -47,7 +54,7 @@ final class FonikTenantPermissions
 		}
 
 		foreach (self::definitions() as $permissionName => $label) {
-			$assigned = isset($selected[$permissionName]) ? 'true' : 'false';
+			$assigned = ($selected[$permissionName] ?? null) === 'true' ? 'true' : 'false';
 			$updateParameters = [
 				'domain_uuid' => $domainUuid,
 				'group_uuid' => $group['group_uuid'],

@@ -9,6 +9,7 @@ require_once __DIR__.'/resources/classes/fonik_addons_validator.php';
 require_once __DIR__.'/resources/classes/fonik_addons_page.php';
 
 FonikAddonsPage::requireAccess('fonik_click_to_call_manage');
+$canRecord = FonikAddonsPage::canRecord(FonikTenantPermissions::CLICK_TO_CALL_RECORD);
 $context = FonikAddonsPage::context();
 $service = ['exists' => false, 'data' => [], 'error' => ''];
 
@@ -19,6 +20,7 @@ if ($context['company_exists'] && $context['error'] === '') {
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && $context['company_exists'] && $context['error'] === '') {
 	FonikAddonsPage::validatePostToken();
 	$payload = FonikAddonsValidator::clickToCall($_POST);
+	$payload['has_record'] = $canRecord && $payload['has_record'];
 	$result = FonikAddonsPage::saveService($context['api'], (int) $context['company']['id'], 'click-to-call-service', $payload);
 	FonikAddonsPage::completeSave($result, 'click_to_call.php');
 }
@@ -47,7 +49,9 @@ else {
 	FonikAddonsPage::formStart();
 	FonikAddonsPage::fieldsStart();
 	FonikAddonsPage::field('وضعیت سرویس', FonikAddonsPage::checkbox('enabled', $service['data']['enabled'] ?? false));
-	FonikAddonsPage::field('ضبط تماس', FonikAddonsPage::checkbox('has_record', $service['data']['has_record'] ?? false));
+	if ($canRecord) {
+		FonikAddonsPage::field('ضبط تماس', FonikAddonsPage::checkbox('has_record', $service['data']['has_record'] ?? false));
+	}
 	FonikAddonsPage::fieldsEnd();
 	FonikAddonsPage::submit();
 	echo '</form>';

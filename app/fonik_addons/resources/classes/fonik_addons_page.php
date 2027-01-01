@@ -78,6 +78,13 @@ final class FonikAddonsPage
 		return if_group('superadmin') || self::featureEnabled();
 	}
 
+	public static function canRecord(string $permission): bool
+	{
+		$domainUuid = (string) ($_SESSION['domain_uuid'] ?? '');
+		// Read the tenant grant on each request, including when editing an existing campaign.
+		return $domainUuid !== '' && (FonikTenantPermissions::get($domainUuid)[$permission] ?? false);
+	}
+
 	public static function featureEnabled(): bool
 	{
 		return filter_var(
@@ -199,6 +206,20 @@ final class FonikAddonsPage
 		}
 
 		return ['exists' => false, 'data' => [], 'error' => $result['error']];
+	}
+
+	public static function disableServiceRecording(FonikApiClient $api, int $companyId, string $service): bool
+	{
+		$current = $api->getService($companyId, $service);
+		if (!$current['ok']) {
+			return $current['status'] === 404;
+		}
+		$data = $current['data'];
+		if (!filter_var($data['has_record'] ?? false, FILTER_VALIDATE_BOOLEAN)) {
+			return true;
+		}
+
+		return $api->saveService($companyId, $service, ['has_record' => false], true)['ok'];
 	}
 
 	public static function start(string $title, string $description, string $documentationSetting, ?bool $active = null, ?string $companyApiKey = null, array $actions = []): void

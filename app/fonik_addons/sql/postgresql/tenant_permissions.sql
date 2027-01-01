@@ -52,7 +52,7 @@ BEGIN
 	IF (
 		SELECT COUNT(*) FROM v_permissions
 		WHERE permission_name = ANY(permission_names)
-	) <> 8 THEN
+	) <> cardinality(permission_names) THEN
 		RAISE EXCEPTION 'Fonik service permissions are missing; run install.sql first';
 	END IF;
 

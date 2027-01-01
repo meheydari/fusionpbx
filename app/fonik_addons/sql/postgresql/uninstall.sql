@@ -67,7 +67,10 @@ WHERE permission_name IN (
 	'fonik_gateway_sync',
 	'fonik_recording_notify_manage',
 	'fonik_secure_call_manage',
-	'fonik_campaign_manage'
+	'fonik_campaign_manage',
+	'fonik_click_to_call_record',
+	'fonik_secure_call_record',
+	'fonik_campaign_record'
 );
 
 DELETE FROM v_permissions

@@ -9,6 +9,7 @@ require_once __DIR__.'/resources/classes/fonik_addons_validator.php';
 require_once __DIR__.'/resources/classes/fonik_addons_page.php';
 
 FonikAddonsPage::requireAccess('fonik_secure_call_manage');
+$canRecord = FonikAddonsPage::canRecord(FonikTenantPermissions::SECURE_CALL_RECORD);
 $context = FonikAddonsPage::context();
 $service = ['exists' => false, 'data' => [], 'error' => ''];
 $ttlOptions = ['options' => [], 'error' => ''];
@@ -27,6 +28,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $ttlOptions['options'] !== []) {
 		message::add(implode(' ', $validation['errors']), 'negative');
 	}
 	else {
+		$validation['payload']['has_record'] = $canRecord && $validation['payload']['has_record'];
 		$result = FonikAddonsPage::saveService($context['api'], (int) $context['company']['id'], 'private-call-service', $validation['payload']);
 		FonikAddonsPage::completeSave($result, 'secure_call.php');
 	}
@@ -61,7 +63,9 @@ else {
 	FonikAddonsPage::formStart();
 	FonikAddonsPage::fieldsStart();
 	FonikAddonsPage::field('وضعیت سرویس', FonikAddonsPage::checkbox('enabled', $data['enabled'] ?? false));
-	FonikAddonsPage::field('ضبط تماس', FonikAddonsPage::checkbox('has_record', $data['has_record'] ?? false));
+	if ($canRecord) {
+		FonikAddonsPage::field('ضبط تماس', FonikAddonsPage::checkbox('has_record', $data['has_record'] ?? false));
+	}
 	FonikAddonsPage::field(
 		'مدت اعتبار تماس بازگشتی',
 		FonikAddonsPage::callbackTtlSelect(

@@ -154,9 +154,9 @@ sudo -u postgres psql \
 
 خروجی نهایی باید این موارد را نشان دهد:
 
-- `fonik_permission_count = 9`
-- `fonik_default_setting_count = 12`
-- برای هر منوی FusionPBX تعداد `fonik_menu_item_count = 8`
+- `fonik_permission_count = 13`
+- `fonik_default_setting_count = 13`
+- برای هر منوی FusionPBX تعداد `fonik_menu_item_count = 9`
 
 کنترل مستقل:
 

@@ -288,9 +288,18 @@ FonikTenantPermissions::save(
 	'22222222-2222-4222-8222-222222222222',
 	['fonik_click_to_call_manage' => 'true']
 );
-assertSameValue(18, count(database::$executedSql), 'Saving tenant permissions must update or insert all nine module permissions.');
+assertSameValue(24, count(database::$executedSql), 'Saving tenant permissions must cover all service and recording grants.');
 assertSameValue(true, str_contains(database::$executedSql[0], '"permission_assigned":"true"'), 'The selected permission must be persisted as true.');
 assertSameValue(false, str_contains(database::$executedSql[0], '"group_name"'), 'The update query must not receive unused PDO parameters.');
+
+$_SESSION['domain_uuid'] = '22222222-2222-4222-8222-222222222222';
+database::$selectedRows = [
+	['permission_name' => FonikTenantPermissions::CLICK_TO_CALL_RECORD, 'permission_assigned' => 'true'],
+	['permission_name' => FonikTenantPermissions::SECURE_CALL_RECORD, 'permission_assigned' => 'false'],
+];
+assertSameValue(true, FonikAddonsPage::canRecord(FonikTenantPermissions::CLICK_TO_CALL_RECORD), 'An explicit tenant recording grant enables only that service.');
+assertSameValue(false, FonikAddonsPage::canRecord(FonikTenantPermissions::SECURE_CALL_RECORD), 'A revoked grant must take effect without refreshing the session.');
+assertSameValue(false, FonikAddonsPage::canRecord(FonikTenantPermissions::CAMPAIGN_RECORD), 'A missing grant must default to off.');
 
 database::$selectedRows = [];
 database::$executedSql = [];
